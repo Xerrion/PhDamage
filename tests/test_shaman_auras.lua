@@ -18,7 +18,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeShamanState = bootstrap.makeShamanState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Shaman Auras", function()
 
@@ -30,7 +30,7 @@ describe("Shaman Auras", function()
         it("grants guaranteed crit on Lightning Bolt", function()
             local state = makeShamanState()
             state.auras.player[16166] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             -- base crit 0.10 + 1.0 bonus = 1.10, capped to 1.0
             assert.is_near(1.0, result.critChance, 0.001)
@@ -38,11 +38,11 @@ describe("Shaman Auras", function()
 
         it("makes Lightning Bolt instant cast", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[16166] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(2.5, baseResult.baseCastTime, 0.01)
             -- Override to 0, but effective cast time is clamped to GCD (1.5)
@@ -51,11 +51,11 @@ describe("Shaman Auras", function()
 
         it("makes Healing Wave instant cast", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(331, baseState)
+            local baseResult = SpellEvaluator.Evaluate(331, baseState)
 
             local state = makeShamanState()
             state.auras.player[16166] = true
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
 
             assert.is_near(3.0, baseResult.baseCastTime, 0.01)
             assert.is_near(0, result.baseCastTime, 0.01)
@@ -63,11 +63,11 @@ describe("Shaman Auras", function()
 
         it("does not change Lightning Bolt base damage", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[16166] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.minDmg, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg, result.maxDmg, 0.1)
@@ -81,11 +81,11 @@ describe("Shaman Auras", function()
 
         it("makes Healing Wave R12 instant cast", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(331, baseState)
+            local baseResult = SpellEvaluator.Evaluate(331, baseState)
 
             local state = makeShamanState()
             state.auras.player[16188] = true
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
 
             assert.is_near(3.0, baseResult.baseCastTime, 0.01)
             assert.is_near(0, result.baseCastTime, 0.01)
@@ -93,11 +93,11 @@ describe("Shaman Auras", function()
 
         it("makes Lightning Bolt instant cast", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[16188] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(2.5, baseResult.baseCastTime, 0.01)
             assert.is_near(0, result.baseCastTime, 0.01)
@@ -105,11 +105,11 @@ describe("Shaman Auras", function()
 
         it("does not affect crit chance", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[16188] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.critChance, result.critChance, 0.001)
         end)
@@ -122,11 +122,11 @@ describe("Shaman Auras", function()
 
         it("increases Lightning Bolt R12 damage by 20%", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.target[17364] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             -- min: 1206.2 * 1.20 = 1447.44
             assert.is_near(baseResult.minDmg * 1.20, result.minDmg, 0.1)
@@ -135,11 +135,11 @@ describe("Shaman Auras", function()
 
         it("increases Earth Shock R8 damage by 20%", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(8042, baseState)
+            local baseResult = SpellEvaluator.Evaluate(8042, baseState)
 
             local state = makeShamanState()
             state.auras.target[17364] = true
-            local result = Pipeline.Calculate(8042, state)
+            local result = SpellEvaluator.Evaluate(8042, state)
 
             assert.is_near(baseResult.minDmg * 1.20, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg * 1.20, result.maxDmg, 0.1)
@@ -147,11 +147,11 @@ describe("Shaman Auras", function()
 
         it("does NOT affect Frost Shock (Frost school)", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(8056, baseState)
+            local baseResult = SpellEvaluator.Evaluate(8056, baseState)
 
             local state = makeShamanState()
             state.auras.target[17364] = true
-            local result = Pipeline.Calculate(8056, state)
+            local result = SpellEvaluator.Evaluate(8056, state)
 
             assert.is_near(baseResult.minDmg, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg, result.maxDmg, 0.1)
@@ -159,11 +159,11 @@ describe("Shaman Auras", function()
 
         it("does NOT affect Flame Shock direct damage (Fire school)", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(8050, baseState)
+            local baseResult = SpellEvaluator.Evaluate(8050, baseState)
 
             local state = makeShamanState()
             state.auras.target[17364] = true
-            local result = Pipeline.Calculate(8050, state)
+            local result = SpellEvaluator.Evaluate(8050, state)
 
             assert.is_near(baseResult.directMin, result.directMin, 0.1)
             assert.is_near(baseResult.directMax, result.directMax, 0.1)
@@ -177,11 +177,11 @@ describe("Shaman Auras", function()
 
         it("increases Lightning Bolt R12 damage by 101 * 0.794", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[3738] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             -- SP bonus contribution: 101 * 0.794 = 80.194
             local expectedDelta = 101 * 0.794
@@ -191,11 +191,11 @@ describe("Shaman Auras", function()
 
         it("increases Healing Wave R12 healing by 101 * 0.857", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(331, baseState)
+            local baseResult = SpellEvaluator.Evaluate(331, baseState)
 
             local state = makeShamanState()
             state.auras.player[3738] = true
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
 
             local expectedDelta = 101 * 0.857
             assert.is_near(baseResult.minDmg + expectedDelta, result.minDmg, 0.1)
@@ -204,11 +204,11 @@ describe("Shaman Auras", function()
 
         it("does not affect cast time", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[3738] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.castTime, result.castTime, 0.01)
         end)
@@ -221,11 +221,11 @@ describe("Shaman Auras", function()
 
         it("increases Lightning Bolt crit chance by 0.03", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[30708] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(0.10, baseResult.critChance, 0.001)
             assert.is_near(0.13, result.critChance, 0.001)
@@ -233,33 +233,33 @@ describe("Shaman Auras", function()
 
         it("increases spell hit by 0.03", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[30708] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.hitChance + 0.03, result.hitChance, 0.001)
         end)
 
         it("affects Healing Wave crit chance too", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(331, baseState)
+            local baseResult = SpellEvaluator.Evaluate(331, baseState)
 
             local state = makeShamanState()
             state.auras.player[30708] = true
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
 
             assert.is_near(baseResult.critChance + 0.03, result.critChance, 0.001)
         end)
 
         it("does not change base damage", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.player[30708] = true
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.minDmg, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg, result.maxDmg, 0.1)
@@ -273,11 +273,11 @@ describe("Shaman Auras", function()
 
         it("increases Healing Wave R12 healing by 6% at 1 stack", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(331, baseState)
+            local baseResult = SpellEvaluator.Evaluate(331, baseState)
 
             local state = makeShamanState()
             state.auras.target[29203] = 1
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
 
             assert.is_near(baseResult.minDmg * 1.06, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg * 1.06, result.maxDmg, 0.1)
@@ -285,11 +285,11 @@ describe("Shaman Auras", function()
 
         it("increases Healing Wave R12 healing by 18% at 3 stacks", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(331, baseState)
+            local baseResult = SpellEvaluator.Evaluate(331, baseState)
 
             local state = makeShamanState()
             state.auras.target[29203] = 3
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
 
             assert.is_near(baseResult.minDmg * 1.18, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg * 1.18, result.maxDmg, 0.1)
@@ -297,11 +297,11 @@ describe("Shaman Auras", function()
 
         it("does NOT affect Lesser Healing Wave", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(8004, baseState)
+            local baseResult = SpellEvaluator.Evaluate(8004, baseState)
 
             local state = makeShamanState()
             state.auras.target[29203] = 3
-            local result = Pipeline.Calculate(8004, state)
+            local result = SpellEvaluator.Evaluate(8004, state)
 
             assert.is_near(baseResult.minDmg, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg, result.maxDmg, 0.1)
@@ -309,11 +309,11 @@ describe("Shaman Auras", function()
 
         it("does NOT affect Chain Heal", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(1064, baseState)
+            local baseResult = SpellEvaluator.Evaluate(1064, baseState)
 
             local state = makeShamanState()
             state.auras.target[29203] = 3
-            local result = Pipeline.Calculate(1064, state)
+            local result = SpellEvaluator.Evaluate(1064, state)
 
             assert.is_near(baseResult.minDmg, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg, result.maxDmg, 0.1)
@@ -321,11 +321,11 @@ describe("Shaman Auras", function()
 
         it("does NOT affect Lightning Bolt", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.auras.target[29203] = 3
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.minDmg, result.minDmg, 0.1)
             assert.is_near(baseResult.maxDmg, result.maxDmg, 0.1)

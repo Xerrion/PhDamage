@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- Diagnostics.lua
+-- CalculationDiagnostics.lua
 -- Slash command diagnostic output for PhDamage
 -- Provides /phd, /phd state, /phd spell <name>, /phd config, /phd debug [slot] commands.
 --
@@ -8,8 +8,8 @@
 
 local ADDON_NAME, ns = ...
 
-local Diagnostics = {}
-ns.Diagnostics = Diagnostics
+local CalculationDiagnostics = {}
+ns.CalculationDiagnostics = CalculationDiagnostics
 
 -- Color codes
 local COLOR_HEADER = "|cff00ccff"   -- cyan
@@ -30,11 +30,11 @@ local LINE_SINGLE = string.rep("-", 28)  -- ─ repeated
 -- Helpers
 -------------------------------------------------------------------------------
 
-function Diagnostics.Print(msg)
+function CalculationDiagnostics.Print(msg)
     ns.Addon:Print(msg)
 end
 
-function Diagnostics.FormatNumber(n)
+function CalculationDiagnostics.FormatNumber(n)
     if n == nil then
         return "?"
     end
@@ -44,14 +44,14 @@ function Diagnostics.FormatNumber(n)
     return string.format("%.1f", n)
 end
 
-function Diagnostics.FormatPercent(fraction)
+function CalculationDiagnostics.FormatPercent(fraction)
     if fraction == nil then
         return "?"
     end
     return string.format("%.1f%%", fraction * 100)
 end
 
-function Diagnostics.GetSchoolColor(school)
+function CalculationDiagnostics.GetSchoolColor(school)
     return SCHOOL_COLORS[school] or COLOR_VALUE
 end
 
@@ -71,28 +71,28 @@ end
 -- PrintAll()
 -- Dump all spell computations: header + one-line summary per spell
 -------------------------------------------------------------------------------
-function Diagnostics.PrintAll()
-    local state = ns.StateCollector.GetCachedState()
+function CalculationDiagnostics.PrintAll()
+    local state = ns.PlayerStateReader.GetCachedState()
     if not state then
-        Diagnostics.Print("No player state available.")
+        CalculationDiagnostics.Print("No player state available.")
         return
     end
 
-    local results = ns.Engine.Pipeline.CalculateAll(state)
+    local results = ns.Calculation.SpellEvaluator.EvaluateAll(state)
     if not results or #results == 0 then
-        Diagnostics.Print("No spells computed. Is spell data loaded for your class?")
+        CalculationDiagnostics.Print("No spells computed. Is spell data loaded for your class?")
         return
     end
 
     -- Header
     local className = state.class or "Unknown"
     local level = state.level or "?"
-Diagnostics.Print(COLOR_HEADER .. "PhDamage - "
+CalculationDiagnostics.Print(COLOR_HEADER .. "PhDamage - "
         .. className .. " (Level " .. level .. ")" .. COLOR_RESET)
-    Diagnostics.Print(COLOR_HEADER .. LINE_DOUBLE .. COLOR_RESET)
+    CalculationDiagnostics.Print(COLOR_HEADER .. LINE_DOUBLE .. COLOR_RESET)
 
     for _, r in ipairs(results) do
-        Diagnostics.PrintSpellSummary(r)
+        CalculationDiagnostics.PrintSpellSummary(r)
     end
 end
 
@@ -100,10 +100,10 @@ end
 -- PrintSpellSummary(r)
 -- One-line + detail line for a single SpellResult in the PrintAll list
 -------------------------------------------------------------------------------
-function Diagnostics.PrintSpellSummary(r)
-    local FN = Diagnostics.FormatNumber
-    local FP = Diagnostics.FormatPercent
-    local schoolColor = Diagnostics.GetSchoolColor(r.school)
+function CalculationDiagnostics.PrintSpellSummary(r)
+    local FN = CalculationDiagnostics.FormatNumber
+    local FP = CalculationDiagnostics.FormatPercent
+    local schoolColor = CalculationDiagnostics.GetSchoolColor(r.school)
     local rankStr = r.rank and (" (R" .. r.rank .. ")") or ""
 
     if r.spellType == "utility" then
@@ -114,12 +114,12 @@ function Diagnostics.PrintSpellSummary(r)
         else
             sourceStr = ""
         end
-        Diagnostics.Print(
+        CalculationDiagnostics.Print(
             COLOR_SPELL .. r.spellName .. rankStr .. COLOR_RESET .. ": "
             .. sourceStr
             .. COLOR_GOOD .. FN(r.manaGain) .. COLOR_RESET .. " mana"
         )
-        Diagnostics.Print(
+        CalculationDiagnostics.Print(
             "  " .. LabelValue("Coeff", string.format("%.4f", r.coefficient or 0))
             .. " | " .. LabelValue("+SP", FN(r.spellPowerBonus))
         )
@@ -129,7 +129,7 @@ function Diagnostics.PrintSpellSummary(r)
     if r.spellType == "hybrid" then
         -- Immolate style: direct + DoT
         local castStr = r.castTime and (FN(r.castTime) .. "s cast") or "instant"
-        Diagnostics.Print(
+        CalculationDiagnostics.Print(
             COLOR_SPELL .. r.spellName .. rankStr .. COLOR_RESET .. ": "
             .. COLOR_VALUE .. FN(r.directDamage) .. COLOR_RESET .. " direct + "
             .. COLOR_VALUE .. FN(r.dotDamage) .. COLOR_RESET .. " DoT expected | "
@@ -150,14 +150,14 @@ and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0) .
             hybridDetailLine = hybridDetailLine .. " | " .. LabelValue("Armor",
                 "-" .. string.format("%.1f%%", r.armorReduction * 100))
         end
-        Diagnostics.Print(hybridDetailLine)
+        CalculationDiagnostics.Print(hybridDetailLine)
         return
     end
 
     if r.isDot or r.spellType == "dot" then
         -- Pure DoT
         local durStr = r.duration and (FN(r.duration) .. "s DoT") or "DoT"
-        Diagnostics.Print(
+        CalculationDiagnostics.Print(
             COLOR_SPELL .. r.spellName .. rankStr .. COLOR_RESET .. ": "
             .. schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET .. " expected | "
             .. durStr .. " | "
@@ -170,7 +170,7 @@ and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0) .
             dotDetailLine = dotDetailLine .. " | " .. LabelValue("Armor",
                 "-" .. string.format("%.1f%%", r.armorReduction * 100))
         end
-        Diagnostics.Print(dotDetailLine)
+        CalculationDiagnostics.Print(dotDetailLine)
         return
     end
 
@@ -180,7 +180,7 @@ and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0) .
         local valueLabel = isHealing and "healing expected" or "expected"
         local rateLabel = isHealing and "HPS" or "DPS"
         local durStr = r.duration and (FN(r.duration) .. "s channel") or "channel"
-        Diagnostics.Print(
+        CalculationDiagnostics.Print(
             COLOR_SPELL .. r.spellName .. rankStr .. COLOR_RESET .. ": "
             .. schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET .. " " .. valueLabel .. " | "
             .. durStr .. " | "
@@ -193,7 +193,7 @@ and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0) .
             chanDetailLine = chanDetailLine .. " | " .. LabelValue("Armor",
                 "-" .. string.format("%.1f%%", r.armorReduction * 100))
         end
-        Diagnostics.Print(chanDetailLine)
+        CalculationDiagnostics.Print(chanDetailLine)
         return
     end
 
@@ -204,7 +204,7 @@ and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0) .
     local castStr = (r.castTime and r.castTime > 0)
         and (FN(r.castTime) .. "s cast")
         or "instant"
-    Diagnostics.Print(
+    CalculationDiagnostics.Print(
         COLOR_SPELL .. r.spellName .. rankStr .. COLOR_RESET .. ": "
         .. schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET .. " " .. valueLabel .. " | "
         .. castStr .. " | "
@@ -220,150 +220,154 @@ and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0) .
         detailLine = detailLine .. " | " .. LabelValue("Armor",
             "-" .. string.format("%.1f%%", r.armorReduction * 100))
     end
-    Diagnostics.Print(detailLine)
+    CalculationDiagnostics.Print(detailLine)
 end
 
 -------------------------------------------------------------------------------
 -- PrintSpell(spellName)
 -- Detailed breakdown for a single spell
 -------------------------------------------------------------------------------
-function Diagnostics.PrintSpell(spellName)
+function CalculationDiagnostics.PrintSpell(spellName)
     if not spellName or spellName == "" then
-        Diagnostics.Print("Usage: /phd spell <name>")
+        CalculationDiagnostics.Print("Usage: /phd spell <name>")
         return
     end
 
-    local state = ns.StateCollector.GetCachedState()
+    local state = ns.PlayerStateReader.GetCachedState()
     if not state then
-        Diagnostics.Print("No player state available.")
+        CalculationDiagnostics.Print("No player state available.")
         return
     end
 
-    local r = ns.Engine.Pipeline.CalculateByName(spellName, state)
+    local r = ns.Calculation.SpellEvaluator.EvaluateByName(spellName, state)
     if not r then
-        Diagnostics.Print("Spell not found: " .. COLOR_SPELL .. spellName .. COLOR_RESET)
+        CalculationDiagnostics.Print("Spell not found: " .. COLOR_SPELL .. spellName .. COLOR_RESET)
         return
     end
 
-    local FN = Diagnostics.FormatNumber
-    local FP = Diagnostics.FormatPercent
-    local schoolColor = Diagnostics.GetSchoolColor(r.school)
+    local FN = CalculationDiagnostics.FormatNumber
+    local FP = CalculationDiagnostics.FormatPercent
+    local schoolColor = CalculationDiagnostics.GetSchoolColor(r.school)
     local schoolName = GetSchoolName(r.school)
     local rankStr = r.rank and ("Rank " .. r.rank) or ""
 
     -- Header
-    Diagnostics.Print(
+    CalculationDiagnostics.Print(
         COLOR_SPELL .. r.spellName .. COLOR_RESET
         .. (rankStr ~= "" and (" (" .. rankStr .. ")") or "")
         .. " - " .. schoolColor .. schoolName .. COLOR_RESET
     )
-    Diagnostics.Print(COLOR_LABEL .. LINE_SINGLE .. COLOR_RESET)
+    CalculationDiagnostics.Print(COLOR_LABEL .. LINE_SINGLE .. COLOR_RESET)
 
     if r.spellType == "utility" then
-        Diagnostics.PrintSpellUtility(r, FN, FP)
+        CalculationDiagnostics.PrintSpellUtility(r, FN, FP)
         return
     end
 
     if r.spellType == "hybrid" then
-        Diagnostics.PrintSpellHybrid(r, FN, FP, schoolColor, schoolName, state)
+        CalculationDiagnostics.PrintSpellHybrid(r, FN, FP, schoolColor, schoolName, state)
         return
     end
 
     if r.spellType == "dot" then
-        Diagnostics.PrintSpellDot(r, FN, FP, schoolColor, schoolName, state)
+        CalculationDiagnostics.PrintSpellDot(r, FN, FP, schoolColor, schoolName, state)
         return
     end
 
     if r.spellType == "channel" then
-        Diagnostics.PrintSpellChannel(r, FN, FP, schoolColor, schoolName, state)
+        CalculationDiagnostics.PrintSpellChannel(r, FN, FP, schoolColor, schoolName, state)
         return
     end
 
     -- Direct damage
-    Diagnostics.PrintSpellDirect(r, FN, FP, schoolColor, schoolName, state)
+    CalculationDiagnostics.PrintSpellDirect(r, FN, FP, schoolColor, schoolName, state)
 end
 
 -------------------------------------------------------------------------------
 -- PrintSpellDot — detailed DoT spell
 -------------------------------------------------------------------------------
-function Diagnostics.PrintSpellDot(r, FN, FP, schoolColor, schoolName, state)
+function CalculationDiagnostics.PrintSpellDot(r, FN, FP, schoolColor, schoolName, state)
     if r.baseDamage then
-        Diagnostics.Print("  " .. LabelValue("Base damage",
+        CalculationDiagnostics.Print("  " .. LabelValue("Base damage",
             FN(r.baseDamage.min or 0) .. " - " .. FN(r.baseDamage.max or 0)
             .. " (avg " .. FN(r.avgBaseDamage) .. ")"))
     else
-        Diagnostics.Print("  " .. LabelValue("Base damage", FN(r.avgBaseDamage)))
+        CalculationDiagnostics.Print("  " .. LabelValue("Base damage", FN(r.avgBaseDamage)))
     end
-    Diagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
-    Diagnostics.Print("  " .. LabelValue("Spell power",
+    CalculationDiagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Spell power",
         schoolColor .. FN(r.spellPowerBonus / SafeCoefficient(r.coefficient)) .. " " .. schoolName .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("SP contribution",
+    CalculationDiagnostics.Print("  " .. LabelValue("SP contribution",
         COLOR_GOOD .. "+" .. FN(r.spellPowerBonus) .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("Damage before mods", FN(r.damageBeforeMods)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Damage before mods", FN(r.damageBeforeMods)))
     if r.talentDamageBonus and r.talentDamageBonus > 0 then
-        Diagnostics.Print("  " .. LabelValue("Talent Damage Bonus (additive)",
+        CalculationDiagnostics.Print("  " .. LabelValue("Talent Damage Bonus (additive)",
             "+" .. string.format("%.1f%%", r.talentDamageBonus * 100)))
     end
-    Diagnostics.Print("  " .. LabelValue("Damage after mods", FN(r.damageAfterMods)))
-    Diagnostics.Print("  " .. LabelValue("Duration",
+    CalculationDiagnostics.Print("  " .. LabelValue("Damage after mods", FN(r.damageAfterMods)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Duration",
         FN(r.duration) .. "s (" .. (r.numTicks or "?") .. " ticks)"))
-    Diagnostics.Print("  " .. LabelValue("Per tick", FN(r.tickDamage)))
-    Diagnostics.Print("  " .. LabelValue("Expected total", COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("Hit chance", FP(r.hitChance)))
-    Diagnostics.Print("  " .. LabelValue("Expected with miss",
+    CalculationDiagnostics.Print("  " .. LabelValue("Per tick", FN(r.tickDamage)))
+    CalculationDiagnostics.Print(
+        "  " .. LabelValue("Expected total", COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET)
+    )
+    CalculationDiagnostics.Print("  " .. LabelValue("Hit chance", FP(r.hitChance)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Expected with miss",
         schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET))
     local castStr = (r.castTime and r.castTime > 0) and (FN(r.castTime) .. "s") or "instant"
-    Diagnostics.Print("  " .. LabelValue("Cast time", castStr))
+    CalculationDiagnostics.Print("  " .. LabelValue("Cast time", castStr))
     if r.armorReduction and r.armorReduction > 0 then
         local armorVal = state and state.targetArmor or 0
-        Diagnostics.Print("  " .. LabelValue("Armor",
+        CalculationDiagnostics.Print("  " .. LabelValue("Armor",
             "-" .. string.format("%.1f%%", r.armorReduction * 100)
-            .. " (" .. Diagnostics.FormatNumber(armorVal) .. " armor)"))
+            .. " (" .. CalculationDiagnostics.FormatNumber(armorVal) .. " armor)"))
     end
-    Diagnostics.Print("  " .. LabelValue("DPS", COLOR_GOOD .. FN(r.dps) .. COLOR_RESET))
+    CalculationDiagnostics.Print("  " .. LabelValue("DPS", COLOR_GOOD .. FN(r.dps) .. COLOR_RESET))
 end
 
 -------------------------------------------------------------------------------
 -- PrintSpellDirect — detailed direct damage spell
 -------------------------------------------------------------------------------
-function Diagnostics.PrintSpellDirect(r, FN, FP, schoolColor, schoolName, state)
+function CalculationDiagnostics.PrintSpellDirect(r, FN, FP, schoolColor, schoolName, state)
     local noun = r.outputType == "absorption" and "absorption" or "damage"
     local Noun = noun:sub(1, 1):upper() .. noun:sub(2)
     if r.baseDamage then
-        Diagnostics.Print("  " .. LabelValue("Base " .. noun,
+        CalculationDiagnostics.Print("  " .. LabelValue("Base " .. noun,
             FN(r.baseDamage.min or 0) .. " - " .. FN(r.baseDamage.max or 0)
             .. " (avg " .. FN(r.avgBaseDamage) .. ")"))
     else
-        Diagnostics.Print("  " .. LabelValue("Base " .. noun, FN(r.avgBaseDamage)))
+        CalculationDiagnostics.Print("  " .. LabelValue("Base " .. noun, FN(r.avgBaseDamage)))
     end
-    Diagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
-    Diagnostics.Print("  " .. LabelValue("Spell power",
+    CalculationDiagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Spell power",
         schoolColor .. FN(r.spellPowerBonus / SafeCoefficient(r.coefficient)) .. " " .. schoolName .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("SP contribution",
+    CalculationDiagnostics.Print("  " .. LabelValue("SP contribution",
         COLOR_GOOD .. "+" .. FN(r.spellPowerBonus) .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue(Noun .. " before mods", FN(r.damageBeforeMods)))
+    CalculationDiagnostics.Print("  " .. LabelValue(Noun .. " before mods", FN(r.damageBeforeMods)))
     if r.talentDamageBonus and r.talentDamageBonus > 0 then
-        Diagnostics.Print("  " .. LabelValue("Talent Damage Bonus (additive)",
+        CalculationDiagnostics.Print("  " .. LabelValue("Talent Damage Bonus (additive)",
             "+" .. string.format("%.1f%%", r.talentDamageBonus * 100)))
     end
-    Diagnostics.Print("  " .. LabelValue(Noun .. " after mods", FN(r.damageAfterMods)))
-    Diagnostics.Print("  " .. LabelValue("Crit chance",
+    CalculationDiagnostics.Print("  " .. LabelValue(Noun .. " after mods", FN(r.damageAfterMods)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Crit chance",
         (r.critChance or 0) > 0
 and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0) .. " multiplier)")
             or "n/a"))
-    Diagnostics.Print("  " .. LabelValue("Expected " .. noun, COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("Hit chance", FP(r.hitChance)))
-    Diagnostics.Print("  " .. LabelValue("Expected with miss",
+    CalculationDiagnostics.Print(
+        "  " .. LabelValue("Expected " .. noun, COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET)
+    )
+    CalculationDiagnostics.Print("  " .. LabelValue("Hit chance", FP(r.hitChance)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Expected with miss",
         schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET))
     local castStr = (r.castTime and r.castTime > 0) and (FN(r.castTime) .. "s") or "instant"
-    Diagnostics.Print("  " .. LabelValue("Cast time", castStr))
+    CalculationDiagnostics.Print("  " .. LabelValue("Cast time", castStr))
     if r.armorReduction and r.armorReduction > 0 then
         local armorVal = state and state.targetArmor or 0
-        Diagnostics.Print("  " .. LabelValue("Armor",
+        CalculationDiagnostics.Print("  " .. LabelValue("Armor",
             "-" .. string.format("%.1f%%", r.armorReduction * 100)
-            .. " (" .. Diagnostics.FormatNumber(armorVal) .. " armor)"))
+            .. " (" .. CalculationDiagnostics.FormatNumber(armorVal) .. " armor)"))
     end
-    Diagnostics.Print("  " .. LabelValue(
+    CalculationDiagnostics.Print("  " .. LabelValue(
         r.outputType == "absorption" and "APS" or "DPS",
         COLOR_GOOD .. FN(r.dps) .. COLOR_RESET))
 end
@@ -371,194 +375,198 @@ end
 -------------------------------------------------------------------------------
 -- PrintSpellChannel — detailed channel spell
 -------------------------------------------------------------------------------
-function Diagnostics.PrintSpellChannel(r, FN, FP, schoolColor, schoolName, state)
+function CalculationDiagnostics.PrintSpellChannel(r, FN, FP, schoolColor, schoolName, state)
     local noun = r.outputType == "healing" and "healing" or "damage"
     local Noun = noun:sub(1, 1):upper() .. noun:sub(2)
     local rateLabel = r.outputType == "healing" and "HPS" or "DPS"
-    Diagnostics.Print("  " .. LabelValue("Total base " .. noun, FN(r.avgBaseDamage)))
-    Diagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
-    Diagnostics.Print("  " .. LabelValue("Spell power",
+    CalculationDiagnostics.Print("  " .. LabelValue("Total base " .. noun, FN(r.avgBaseDamage)))
+    CalculationDiagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Spell power",
         schoolColor .. FN(r.spellPowerBonus / SafeCoefficient(r.coefficient)) .. " " .. schoolName .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("SP contribution",
+    CalculationDiagnostics.Print("  " .. LabelValue("SP contribution",
         COLOR_GOOD .. "+" .. FN(r.spellPowerBonus) .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue(Noun .. " before mods", FN(r.damageBeforeMods)))
+    CalculationDiagnostics.Print("  " .. LabelValue(Noun .. " before mods", FN(r.damageBeforeMods)))
     if r.talentDamageBonus and r.talentDamageBonus > 0 then
-        Diagnostics.Print("  " .. LabelValue("Talent Damage Bonus (additive)",
+        CalculationDiagnostics.Print("  " .. LabelValue("Talent Damage Bonus (additive)",
             "+" .. string.format("%.1f%%", r.talentDamageBonus * 100)))
     end
-    Diagnostics.Print("  " .. LabelValue(Noun .. " after mods", FN(r.damageAfterMods)))
-    Diagnostics.Print("  " .. LabelValue("Channel duration",
+    CalculationDiagnostics.Print("  " .. LabelValue(Noun .. " after mods", FN(r.damageAfterMods)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Channel duration",
         FN(r.duration) .. "s (" .. (r.numTicks or "?") .. " ticks)"))
-    Diagnostics.Print("  " .. LabelValue("Per tick", FN(r.tickDamage)))
-    Diagnostics.Print("  " .. LabelValue("Expected total", COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("Hit chance", FP(r.hitChance)))
-    Diagnostics.Print("  " .. LabelValue("Expected with miss",
+    CalculationDiagnostics.Print("  " .. LabelValue("Per tick", FN(r.tickDamage)))
+    CalculationDiagnostics.Print(
+        "  " .. LabelValue("Expected total", COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET)
+    )
+    CalculationDiagnostics.Print("  " .. LabelValue("Hit chance", FP(r.hitChance)))
+    CalculationDiagnostics.Print("  " .. LabelValue("Expected with miss",
         schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET))
     if r.armorReduction and r.armorReduction > 0 then
         local armorVal = state and state.targetArmor or 0
-        Diagnostics.Print("  " .. LabelValue("Armor",
+        CalculationDiagnostics.Print("  " .. LabelValue("Armor",
             "-" .. string.format("%.1f%%", r.armorReduction * 100)
-            .. " (" .. Diagnostics.FormatNumber(armorVal) .. " armor)"))
+            .. " (" .. CalculationDiagnostics.FormatNumber(armorVal) .. " armor)"))
     end
-    Diagnostics.Print("  " .. LabelValue(rateLabel, COLOR_GOOD .. FN(r.dps) .. COLOR_RESET))
+    CalculationDiagnostics.Print("  " .. LabelValue(rateLabel, COLOR_GOOD .. FN(r.dps) .. COLOR_RESET))
 end
 
 -------------------------------------------------------------------------------
 -- PrintSpellHybrid — detailed hybrid spell (Immolate)
 -------------------------------------------------------------------------------
-function Diagnostics.PrintSpellHybrid(r, FN, FP, schoolColor, _schoolName, state)
+function CalculationDiagnostics.PrintSpellHybrid(r, FN, FP, schoolColor, _schoolName, state)
     -- Direct portion
-    Diagnostics.Print("  " .. COLOR_HEADER .. "Direct Portion" .. COLOR_RESET)
+    CalculationDiagnostics.Print("  " .. COLOR_HEADER .. "Direct Portion" .. COLOR_RESET)
     if r.baseDamage then
         local baseMin = r.baseDamage.min or 0
         local baseMax = r.baseDamage.max or 0
-        Diagnostics.Print("    " .. LabelValue("Base damage",
+        CalculationDiagnostics.Print("    " .. LabelValue("Base damage",
             FN(baseMin) .. " - " .. FN(baseMax)
             .. " (avg " .. FN((baseMin + baseMax) / 2) .. ")"))
     else
-        Diagnostics.Print("    " .. LabelValue("Base damage", FN(r.avgBaseDamage)))
+        CalculationDiagnostics.Print("    " .. LabelValue("Base damage", FN(r.avgBaseDamage)))
     end
-    Diagnostics.Print("    " .. LabelValue("Expected direct",
+    CalculationDiagnostics.Print("    " .. LabelValue("Expected direct",
         COLOR_VALUE .. FN(r.directDamage) .. COLOR_RESET))
 
     -- DoT portion
-    Diagnostics.Print("  " .. COLOR_HEADER .. "DoT Portion" .. COLOR_RESET)
-    Diagnostics.Print("    " .. LabelValue("Duration",
+    CalculationDiagnostics.Print("  " .. COLOR_HEADER .. "DoT Portion" .. COLOR_RESET)
+    CalculationDiagnostics.Print("    " .. LabelValue("Duration",
         FN(r.duration) .. "s (" .. (r.numTicks or "?") .. " ticks)"))
-    Diagnostics.Print("    " .. LabelValue("Per tick", FN(r.tickDamage)))
-    Diagnostics.Print("    " .. LabelValue("Total DoT",
+    CalculationDiagnostics.Print("    " .. LabelValue("Per tick", FN(r.tickDamage)))
+    CalculationDiagnostics.Print("    " .. LabelValue("Total DoT",
         COLOR_VALUE .. FN(r.dotDamage) .. COLOR_RESET))
 
     -- Combined
-    Diagnostics.Print("  " .. COLOR_HEADER .. "Combined" .. COLOR_RESET)
-    Diagnostics.Print("    " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
-    Diagnostics.Print("    " .. LabelValue("SP contribution",
+    CalculationDiagnostics.Print("  " .. COLOR_HEADER .. "Combined" .. COLOR_RESET)
+    CalculationDiagnostics.Print("    " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
+    CalculationDiagnostics.Print("    " .. LabelValue("SP contribution",
         COLOR_GOOD .. "+" .. FN(r.spellPowerBonus) .. COLOR_RESET))
     if r.talentDamageBonus and r.talentDamageBonus > 0 then
-        Diagnostics.Print("    " .. LabelValue("Talent Damage Bonus (additive)",
+        CalculationDiagnostics.Print("    " .. LabelValue("Talent Damage Bonus (additive)",
             "+" .. string.format("%.1f%%", r.talentDamageBonus * 100)))
     end
-    Diagnostics.Print("    " .. LabelValue("Crit chance",
+    CalculationDiagnostics.Print("    " .. LabelValue("Crit chance",
         (r.critChance or 0) > 0
 and (FP(r.critChance) .. " (x" .. string.format("%.2f", r.critMultiplier or 0)
                 .. " multiplier, direct only)")
             or "n/a"))
-    Diagnostics.Print("    " .. LabelValue("Expected total", COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET))
-    Diagnostics.Print("    " .. LabelValue("Hit chance", FP(r.hitChance)))
-    Diagnostics.Print("    " .. LabelValue("Expected with miss",
+    CalculationDiagnostics.Print(
+        "    " .. LabelValue("Expected total", COLOR_VALUE .. FN(r.expectedDamage) .. COLOR_RESET)
+    )
+    CalculationDiagnostics.Print("    " .. LabelValue("Hit chance", FP(r.hitChance)))
+    CalculationDiagnostics.Print("    " .. LabelValue("Expected with miss",
         schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET))
     local castStr = (r.castTime and r.castTime > 0) and (FN(r.castTime) .. "s") or "instant"
-    Diagnostics.Print("    " .. LabelValue("Cast time", castStr))
+    CalculationDiagnostics.Print("    " .. LabelValue("Cast time", castStr))
     if r.armorReduction and r.armorReduction > 0 then
         local armorVal = state and state.targetArmor or 0
-        Diagnostics.Print("    " .. LabelValue("Armor",
+        CalculationDiagnostics.Print("    " .. LabelValue("Armor",
             "-" .. string.format("%.1f%%", r.armorReduction * 100)
-            .. " (" .. Diagnostics.FormatNumber(armorVal) .. " armor)"))
+            .. " (" .. CalculationDiagnostics.FormatNumber(armorVal) .. " armor)"))
     end
-    Diagnostics.Print("    " .. LabelValue("DPS", COLOR_GOOD .. FN(r.dps) .. COLOR_RESET))
+    CalculationDiagnostics.Print("    " .. LabelValue("DPS", COLOR_GOOD .. FN(r.dps) .. COLOR_RESET))
 end
 
 -------------------------------------------------------------------------------
 -- PrintSpellUtility — detailed utility spell (Life Tap)
 -------------------------------------------------------------------------------
-function Diagnostics.PrintSpellUtility(r, FN, _FP)
+function CalculationDiagnostics.PrintSpellUtility(r, FN, _FP)
     if r.healthCost then
-        Diagnostics.Print("  " .. LabelValue("Health cost", COLOR_VALUE .. FN(r.healthCost) .. COLOR_RESET))
+        CalculationDiagnostics.Print("  " .. LabelValue("Health cost", COLOR_VALUE .. FN(r.healthCost) .. COLOR_RESET))
     end
-    Diagnostics.Print("  " .. LabelValue("Mana gained", COLOR_GOOD .. FN(r.manaGain) .. COLOR_RESET))
-    Diagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
-    Diagnostics.Print("  " .. LabelValue("SP contribution",
+    CalculationDiagnostics.Print("  " .. LabelValue("Mana gained", COLOR_GOOD .. FN(r.manaGain) .. COLOR_RESET))
+    CalculationDiagnostics.Print("  " .. LabelValue("SP coefficient", string.format("%.4f", r.coefficient or 0)))
+    CalculationDiagnostics.Print("  " .. LabelValue("SP contribution",
         COLOR_GOOD .. "+" .. FN(r.spellPowerBonus) .. COLOR_RESET))
     local castStr = (r.castTime and r.castTime > 0) and (FN(r.castTime) .. "s") or "instant"
-    Diagnostics.Print("  " .. LabelValue("Cast time", castStr))
+    CalculationDiagnostics.Print("  " .. LabelValue("Cast time", castStr))
 end
 
 -------------------------------------------------------------------------------
 -- PrintState()
 -- Dump the current PlayerState snapshot
 -------------------------------------------------------------------------------
-function Diagnostics.PrintState()
-    local state = ns.StateCollector.GetCachedState()
+function CalculationDiagnostics.PrintState()
+    local state = ns.PlayerStateReader.GetCachedState()
     if not state then
-        Diagnostics.Print("No player state available.")
+        CalculationDiagnostics.Print("No player state available.")
         return
     end
 
-    local FN = Diagnostics.FormatNumber
-    local FP = Diagnostics.FormatPercent
+    local FN = CalculationDiagnostics.FormatNumber
+    local FP = CalculationDiagnostics.FormatPercent
 
     -- Header
-    Diagnostics.Print(COLOR_HEADER .. "PhDamage - Player State" .. COLOR_RESET)
-    Diagnostics.Print(COLOR_HEADER .. LINE_DOUBLE .. COLOR_RESET)
+    CalculationDiagnostics.Print(COLOR_HEADER .. "PhDamage - Player State" .. COLOR_RESET)
+    CalculationDiagnostics.Print(COLOR_HEADER .. LINE_DOUBLE .. COLOR_RESET)
 
     -- Class and level
-    Diagnostics.Print(
+    CalculationDiagnostics.Print(
         LabelValue("Class", state.class or "?")
         .. " | " .. LabelValue("Level", tostring(state.level or "?")))
 
     if state.class == "HUNTER" then
         -- Ranged Attack Power
-        Diagnostics.Print("")
-        Diagnostics.Print(COLOR_HEADER .. "Ranged Stats:" .. COLOR_RESET)
-        local rapColor = Diagnostics.GetSchoolColor(ns.SCHOOL_PHYSICAL)
-        Diagnostics.Print("  " .. LabelValue("RAP",
+        CalculationDiagnostics.Print("")
+        CalculationDiagnostics.Print(COLOR_HEADER .. "Ranged Stats:" .. COLOR_RESET)
+        local rapColor = CalculationDiagnostics.GetSchoolColor(ns.SCHOOL_PHYSICAL)
+        CalculationDiagnostics.Print("  " .. LabelValue("RAP",
             rapColor .. FN(state.stats.rangedAttackPower or 0) .. COLOR_RESET))
 
         -- Ranged Crit / Hit / Haste
-        Diagnostics.Print(LabelValue("Ranged Crit", FP(state.stats.rangedCrit or 0)))
-        Diagnostics.Print(LabelValue("Ranged Hit", FP(state.stats.rangedHit or 0)))
-        Diagnostics.Print(LabelValue("Ranged Haste", FP(state.stats.rangedHaste or 0)))
+        CalculationDiagnostics.Print(LabelValue("Ranged Crit", FP(state.stats.rangedCrit or 0)))
+        CalculationDiagnostics.Print(LabelValue("Ranged Hit", FP(state.stats.rangedHit or 0)))
+        CalculationDiagnostics.Print(LabelValue("Ranged Haste", FP(state.stats.rangedHaste or 0)))
 
         -- Weapon damage
         if state.stats.weaponDamage then
-            Diagnostics.Print(LabelValue("Weapon Damage",
+            CalculationDiagnostics.Print(LabelValue("Weapon Damage",
                 FN(state.stats.weaponDamage.min or 0) .. " - " .. FN(state.stats.weaponDamage.max or 0)
                 .. " (" .. string.format("%.1f", state.stats.rangedSpeed or 0) .. "s)"))
         end
     else
         -- Spell Power per school
-        Diagnostics.Print("")
-        Diagnostics.Print(COLOR_HEADER .. "Spell Power:" .. COLOR_RESET)
+        CalculationDiagnostics.Print("")
+        CalculationDiagnostics.Print(COLOR_HEADER .. "Spell Power:" .. COLOR_RESET)
         local spLine = {}
         for _, school in ipairs(ns.MAGIC_SCHOOLS) do
             local name = GetSchoolName(school)
-            local color = Diagnostics.GetSchoolColor(school)
+            local color = CalculationDiagnostics.GetSchoolColor(school)
             local sp = state.stats.spellPower[school] or 0
             spLine[#spLine + 1] = color .. name .. ": " .. COLOR_VALUE .. FN(sp) .. COLOR_RESET
         end
-        Diagnostics.Print("  " .. table.concat(spLine, " | "))
+        CalculationDiagnostics.Print("  " .. table.concat(spLine, " | "))
 
         -- Healing power
-        Diagnostics.Print(LabelValue("Healing Power", FN(state.stats.healingPower or 0)))
+        CalculationDiagnostics.Print(LabelValue("Healing Power", FN(state.stats.healingPower or 0)))
 
         -- Spell Crit per school
-        Diagnostics.Print("")
-        Diagnostics.Print(COLOR_HEADER .. "Spell Crit:" .. COLOR_RESET)
+        CalculationDiagnostics.Print("")
+        CalculationDiagnostics.Print(COLOR_HEADER .. "Spell Crit:" .. COLOR_RESET)
         local critLine = {}
         for _, school in ipairs(ns.MAGIC_SCHOOLS) do
             local name = GetSchoolName(school)
-            local color = Diagnostics.GetSchoolColor(school)
+            local color = CalculationDiagnostics.GetSchoolColor(school)
             local crit = state.stats.spellCrit[school] or 0
             critLine[#critLine + 1] = color .. name .. ": " .. COLOR_VALUE .. FP(crit) .. COLOR_RESET
         end
-        Diagnostics.Print("  " .. table.concat(critLine, " | "))
+        CalculationDiagnostics.Print("  " .. table.concat(critLine, " | "))
 
         -- Spell Hit and Haste
-        Diagnostics.Print(LabelValue("Spell Hit", FP(state.stats.spellHit or 0)))
-        Diagnostics.Print(LabelValue("Spell Haste", FP(state.stats.spellHaste or 0)))
+        CalculationDiagnostics.Print(LabelValue("Spell Hit", FP(state.stats.spellHit or 0)))
+        CalculationDiagnostics.Print(LabelValue("Spell Haste", FP(state.stats.spellHaste or 0)))
     end
 
     -- Mana Regen
     if state.stats.manaRegen then
-        Diagnostics.Print(
+        CalculationDiagnostics.Print(
             LabelValue("Mana Regen",
                 FN(state.stats.manaRegen.base or 0) .. " base / "
                 .. FN(state.stats.manaRegen.casting or 0) .. " casting"))
     end
 
     -- Talents
-    Diagnostics.Print("")
-    Diagnostics.Print(COLOR_HEADER .. "Talents (active):" .. COLOR_RESET)
+    CalculationDiagnostics.Print("")
+    CalculationDiagnostics.Print(COLOR_HEADER .. "Talents (active):" .. COLOR_RESET)
     local talentLines = {}
     local sortedKeys = {}
     for key, rank in pairs(state.talents) do
@@ -596,15 +604,15 @@ function Diagnostics.PrintState()
             if talentLines[i + 1] then
                 line = line .. " | " .. talentLines[i + 1]
             end
-            Diagnostics.Print(line)
+            CalculationDiagnostics.Print(line)
         end
     else
-        Diagnostics.Print("  " .. COLOR_LABEL .. "(none)" .. COLOR_RESET)
+        CalculationDiagnostics.Print("  " .. COLOR_LABEL .. "(none)" .. COLOR_RESET)
     end
 
     -- Auras
-    Diagnostics.Print("")
-    Diagnostics.Print(COLOR_HEADER .. "Active Auras:" .. COLOR_RESET)
+    CalculationDiagnostics.Print("")
+    CalculationDiagnostics.Print(COLOR_HEADER .. "Active Auras:" .. COLOR_RESET)
 
     local function PrintAuras(label, auraSet)
         local names = {}
@@ -615,10 +623,10 @@ function Diagnostics.PrintState()
         end
         table.sort(names)
         if #names > 0 then
-            Diagnostics.Print("  " .. COLOR_LABEL .. label .. ": " .. COLOR_RESET
+            CalculationDiagnostics.Print("  " .. COLOR_LABEL .. label .. ": " .. COLOR_RESET
                 .. COLOR_VALUE .. table.concat(names, ", ") .. COLOR_RESET)
         else
-            Diagnostics.Print("  " .. COLOR_LABEL .. label .. ": (none)" .. COLOR_RESET)
+            CalculationDiagnostics.Print("  " .. COLOR_LABEL .. label .. ": (none)" .. COLOR_RESET)
         end
     end
 
@@ -637,9 +645,9 @@ end
 local GetActionInfo = GetActionInfo
 local GetMacroSpell = GetMacroSpell
 
--- Spell ID resolution is delegated to ns.SpellResolver, which caches its
+-- Spell ID resolution is delegated to ns.SpellRankLookup, which caches its
 -- lookup table for the session. If a future feature mutates ns.SpellData
--- at runtime, callers must invoke ns.SpellResolver.Rebuild() first.
+-- at runtime, callers must invoke ns.SpellRankLookup.Rebuild() first.
 
 local function FormatID(id)
     if id == nil then
@@ -652,12 +660,12 @@ local function DumpSlot(slot)
     local actionType, id, subType = GetActionInfo(slot)
 
     if actionType == nil then
-        Diagnostics.Print(COLOR_LABEL .. "slot " .. slot .. ": empty" .. COLOR_RESET)
+        CalculationDiagnostics.Print(COLOR_LABEL .. "slot " .. slot .. ": empty" .. COLOR_RESET)
         return
     end
 
-    Diagnostics.Print(COLOR_HEADER .. "--- slot " .. slot .. " ---" .. COLOR_RESET)
-    Diagnostics.Print("  " .. LabelValue("actionType", tostring(actionType))
+    CalculationDiagnostics.Print(COLOR_HEADER .. "--- slot " .. slot .. " ---" .. COLOR_RESET)
+    CalculationDiagnostics.Print("  " .. LabelValue("actionType", tostring(actionType))
         .. " | " .. LabelValue("id", FormatID(id))
         .. " | " .. LabelValue("subType", tostring(subType)))
 
@@ -670,76 +678,80 @@ local function DumpSlot(slot)
         if ok then
             spellID = result
         end
-        Diagnostics.Print("  " .. LabelValue("GetMacroSpell", FormatID(spellID)))
+        CalculationDiagnostics.Print("  " .. LabelValue("GetMacroSpell", FormatID(spellID)))
     end
 
     if actionType ~= "spell" and actionType ~= "macro" then
-        Diagnostics.Print("  " .. COLOR_LABEL .. "(not a spell or macro - skipping resolution)" .. COLOR_RESET)
+        CalculationDiagnostics.Print(
+            "  " .. COLOR_LABEL .. "(not a spell or macro - skipping resolution)" .. COLOR_RESET
+        )
         return
     end
 
     if not spellID then
-        Diagnostics.Print("  " .. COLOR_LABEL .. "no spellID resolved (macro may not be /cast SpellName)"
+        CalculationDiagnostics.Print("  " .. COLOR_LABEL .. "no spellID resolved (macro may not be /cast SpellName)"
             .. COLOR_RESET)
         return
     end
 
     -- Map any-rank spellID -> base spellID used by ns.SpellData
-    local baseID = ns.SpellResolver.Resolve(spellID)
+    local baseID = ns.SpellRankLookup.ResolveSpellID(spellID)
     if not baseID then
-        Diagnostics.Print("  " .. LabelValue("base spellID", "no resolution")
+        CalculationDiagnostics.Print("  " .. LabelValue("base spellID", "no resolution")
             .. " | " .. LabelValue("SpellData", "absent"))
         return
     end
 
     if baseID == spellID then
-        Diagnostics.Print("  " .. LabelValue("base spellID", tostring(baseID) .. " (direct)")
+        CalculationDiagnostics.Print("  " .. LabelValue("base spellID", tostring(baseID) .. " (direct)")
             .. " | " .. LabelValue("SpellData", COLOR_GOOD .. "present" .. COLOR_RESET))
     else
-        Diagnostics.Print("  " .. LabelValue("base spellID", tostring(baseID)
+        CalculationDiagnostics.Print("  " .. LabelValue("base spellID", tostring(baseID)
             .. " (mapped from rank " .. tostring(spellID) .. ")")
             .. " | " .. LabelValue("SpellData", COLOR_GOOD .. "present" .. COLOR_RESET))
     end
 
     -- Run the pipeline
-    local playerState = ns.StateCollector and ns.StateCollector.GetCachedState
-        and ns.StateCollector.GetCachedState() or nil
+    local playerState = ns.PlayerStateReader and ns.PlayerStateReader.GetCachedState
+        and ns.PlayerStateReader.GetCachedState() or nil
     if not playerState then
-        Diagnostics.Print("  " .. LabelValue("Pipeline", "skipped (no cached player state)"))
+        CalculationDiagnostics.Print("  " .. LabelValue("Spell evaluation", "skipped (no cached player state)"))
         return
     end
 
-    local ok, result = pcall(ns.Engine.Pipeline.Calculate, baseID, playerState)
+    local ok, result = pcall(ns.Calculation.SpellEvaluator.Evaluate, baseID, playerState)
     if not ok then
-        Diagnostics.Print("  " .. LabelValue("Pipeline", "error: " .. tostring(result)))
+        CalculationDiagnostics.Print("  " .. LabelValue("Spell evaluation", "error: " .. tostring(result)))
         return
     end
 
     if not result then
-        Diagnostics.Print("  " .. LabelValue("Pipeline", "no result (rank/level gate or unknown spell)"))
+        CalculationDiagnostics.Print(
+            "  " .. LabelValue("Spell evaluation", "no result (rank/level gate or unknown spell)")
+        )
         return
     end
 
     local value = result.expectedDamageWithMiss or result.expectedDamage or result.manaGain
-    Diagnostics.Print("  " .. LabelValue("Pipeline", COLOR_GOOD .. "ok" .. COLOR_RESET)
-        .. " | " .. LabelValue("expected", Diagnostics.FormatNumber(value))
+    CalculationDiagnostics.Print("  " .. LabelValue("Spell evaluation", COLOR_GOOD .. "ok" .. COLOR_RESET)
+        .. " | " .. LabelValue("expected", CalculationDiagnostics.FormatNumber(value))
         .. " | " .. LabelValue("spellType", tostring(result.spellType or "direct")))
 end
 
-function Diagnostics.PrintDebug(slot)
+function CalculationDiagnostics.PrintDebug(slot)
     if slot ~= nil then
         if type(slot) ~= "number" or slot < 1 or slot > 120 then
-            Diagnostics.Print("Usage: /phd debug [slot]  (slot must be 1-120)")
+            CalculationDiagnostics.Print("Usage: /phd debug [slot]  (slot must be 1-120)")
             return
         end
-        Diagnostics.Print(COLOR_HEADER .. "PhDamage - Debug slot " .. slot .. COLOR_RESET)
-        Diagnostics.Print(COLOR_HEADER .. LINE_SINGLE .. COLOR_RESET)
+        CalculationDiagnostics.Print(COLOR_HEADER .. "PhDamage - Debug slot " .. slot .. COLOR_RESET)
+        CalculationDiagnostics.Print(COLOR_HEADER .. LINE_SINGLE .. COLOR_RESET)
         DumpSlot(slot)
         return
     end
 
-    Diagnostics.Print(COLOR_HEADER .. "PhDamage - Debug action bar (slots 1-12)" .. COLOR_RESET)
-    Diagnostics.Print(COLOR_HEADER .. LINE_DOUBLE .. COLOR_RESET)
+    CalculationDiagnostics.Print(COLOR_HEADER .. "PhDamage - Debug action bar (slots 1-12)" .. COLOR_RESET)
+    CalculationDiagnostics.Print(COLOR_HEADER .. LINE_DOUBLE .. COLOR_RESET)
     for i = 1, 12 do
         DumpSlot(i)
     end

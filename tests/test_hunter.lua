@@ -7,15 +7,15 @@ local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeHunterState = bootstrap.makeHunterState
 
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Hunter", function()
 
-    describe("Pipeline integration", function()
+    describe("SpellEvaluator integration", function()
 
         it("should compute Arcane Shot through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(3044, state)
+            local result = SpellEvaluator.Evaluate(3044, state)
             assert.is_not_nil(result)
             assert.equals("Arcane Shot", result.spellName)
             assert.is_true(result.expectedDamageWithMiss > 0)
@@ -23,7 +23,7 @@ describe("Hunter", function()
 
         it("should compute Steady Shot through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(34120, state)
+            local result = SpellEvaluator.Evaluate(34120, state)
             assert.is_not_nil(result)
             assert.equals("Steady Shot", result.spellName)
             -- base 150 + RAP*0.20 (200) + weapon avg 150 = 500
@@ -35,7 +35,7 @@ describe("Hunter", function()
 
         it("should compute Aimed Shot through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(19434, state)
+            local result = SpellEvaluator.Evaluate(19434, state)
             assert.is_not_nil(result)
             assert.equals("Aimed Shot", result.spellName)
             assert.is_true(result.expectedDamageWithMiss > 0)
@@ -43,7 +43,7 @@ describe("Hunter", function()
 
         it("should compute Serpent Sting through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(1978, state)
+            local result = SpellEvaluator.Evaluate(1978, state)
             assert.is_not_nil(result)
             assert.equals("Serpent Sting", result.spellName)
             assert.is_true(result.isDot)
@@ -51,7 +51,7 @@ describe("Hunter", function()
 
         it("should compute Volley through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(1510, state)
+            local result = SpellEvaluator.Evaluate(1510, state)
             assert.is_not_nil(result)
             assert.equals("Volley", result.spellName)
             assert.is_true(result.isChanneled)
@@ -59,28 +59,28 @@ describe("Hunter", function()
 
         it("should compute Explosive Trap through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(13813, state)
+            local result = SpellEvaluator.Evaluate(13813, state)
             assert.is_not_nil(result)
             assert.equals("Explosive Trap", result.spellName)
         end)
 
         it("should compute Multi-Shot through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(2643, state)
+            local result = SpellEvaluator.Evaluate(2643, state)
             assert.is_not_nil(result)
             assert.equals("Multi-Shot", result.spellName)
         end)
 
         it("should compute Silencing Shot through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(34490, state)
+            local result = SpellEvaluator.Evaluate(34490, state)
             assert.is_not_nil(result)
             assert.equals("Silencing Shot", result.spellName)
         end)
 
         it("should compute Immolation Trap through pipeline", function()
             local state = makeHunterState()
-            local result = Pipeline.Calculate(13795, state)
+            local result = SpellEvaluator.Evaluate(13795, state)
             assert.is_not_nil(result)
             assert.equals("Immolation Trap", result.spellName)
         end)
@@ -92,10 +92,10 @@ describe("Hunter", function()
 
         it("should increase crit multiplier by 30% at rank 5", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["2:9"] = 5
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.critMultiplier + 0.30, buffed.critMultiplier, 0.001)
         end)
@@ -105,30 +105,30 @@ describe("Hunter", function()
 
         it("should increase Multi-Shot damage by 12% at rank 3", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(2643, state)
+            local base = SpellEvaluator.Evaluate(2643, state)
 
             state.talents["2:7"] = 3
-            local buffed = Pipeline.Calculate(2643, state)
+            local buffed = SpellEvaluator.Evaluate(2643, state)
 
             assert.is_near(base.expectedDamageWithMiss * 1.12, buffed.expectedDamageWithMiss, 0.5)
         end)
 
         it("should increase Volley damage by 12% at rank 3", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(1510, state)
+            local base = SpellEvaluator.Evaluate(1510, state)
 
             state.talents["2:7"] = 3
-            local buffed = Pipeline.Calculate(1510, state)
+            local buffed = SpellEvaluator.Evaluate(1510, state)
 
             assert.is_near(base.expectedDamageWithMiss * 1.12, buffed.expectedDamageWithMiss, 0.5)
         end)
 
         it("should not affect Arcane Shot", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["2:7"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss, buffed.expectedDamageWithMiss, 0.01)
         end)
@@ -138,10 +138,10 @@ describe("Hunter", function()
 
         it("should increase all ranged damage by 5% at rank 5", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["2:13"] = 5
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss * 1.05, buffed.expectedDamageWithMiss, 0.5)
         end)
@@ -151,20 +151,20 @@ describe("Hunter", function()
 
         it("should increase Serpent Sting damage by 18% at rank 3", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(1978, state)
+            local base = SpellEvaluator.Evaluate(1978, state)
 
             state.talents["2:8"] = 3
-            local buffed = Pipeline.Calculate(1978, state)
+            local buffed = SpellEvaluator.Evaluate(1978, state)
 
             assert.is_near(base.expectedDamageWithMiss * 1.18, buffed.expectedDamageWithMiss, 0.5)
         end)
 
         it("should not affect Arcane Shot", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["2:8"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss, buffed.expectedDamageWithMiss, 0.01)
         end)
@@ -174,10 +174,10 @@ describe("Hunter", function()
 
         it("should increase hit by 3% at rank 3", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["3:8"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.hitChance + 0.03, buffed.hitChance, 0.001)
         end)
@@ -189,10 +189,10 @@ describe("Hunter", function()
 
         it("should increase all damage by 2% at rank 2", function()
             local state = makeHunterState()
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["1:15"] = 2
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss * 1.02, buffed.expectedDamageWithMiss, 0.5)
         end)
@@ -203,10 +203,10 @@ describe("Hunter", function()
         it("should increase damage by 3% vs Beasts at rank 3", function()
             local state = makeHunterState()
             state.targetCreatureType = "Beast"
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["3:16"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss * 1.03, buffed.expectedDamageWithMiss, 0.5)
         end)
@@ -214,10 +214,10 @@ describe("Hunter", function()
         it("should not affect damage vs Humanoids", function()
             local state = makeHunterState()
             state.targetCreatureType = "Humanoid"
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["3:16"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss, buffed.expectedDamageWithMiss, 0.01)
         end)
@@ -225,10 +225,10 @@ describe("Hunter", function()
         it("should not apply without a target creature type", function()
             local state = makeHunterState()
             state.targetCreatureType = nil
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["3:16"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss, buffed.expectedDamageWithMiss, 0.01)
         end)
@@ -239,10 +239,10 @@ describe("Hunter", function()
         it("should increase damage by 3% vs Humanoids at rank 3", function()
             local state = makeHunterState()
             state.targetCreatureType = "Humanoid"
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["3:1"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss * 1.03, buffed.expectedDamageWithMiss, 0.5)
         end)
@@ -250,10 +250,10 @@ describe("Hunter", function()
         it("should not affect damage vs Beasts", function()
             local state = makeHunterState()
             state.targetCreatureType = "Beast"
-            local base = Pipeline.Calculate(3044, state)
+            local base = SpellEvaluator.Evaluate(3044, state)
 
             state.talents["3:1"] = 3
-            local buffed = Pipeline.Calculate(3044, state)
+            local buffed = SpellEvaluator.Evaluate(3044, state)
 
             assert.is_near(base.expectedDamageWithMiss, buffed.expectedDamageWithMiss, 0.01)
         end)
@@ -264,7 +264,7 @@ describe("Hunter", function()
         it("should not crit regardless of crit chance", function()
             local state = makeHunterState()
             state.stats.rangedCrit = 0.50  -- 50% crit
-            local result = Pipeline.Calculate(1978, state)
+            local result = SpellEvaluator.Evaluate(1978, state)
             assert.is_near(0, result.critChance, 0.001)
         end)
     end)
@@ -276,10 +276,10 @@ describe("Hunter", function()
             state.talents["2:13"] = 5  -- +5% ranged weapon spec
             state.talents["1:15"] = 2  -- +2% focused fire
             -- Both additive: total +7%
-            local result = Pipeline.Calculate(3044, state)
+            local result = SpellEvaluator.Evaluate(3044, state)
 
             local baseState = makeHunterState()
-            local baseResult = Pipeline.Calculate(3044, baseState)
+            local baseResult = SpellEvaluator.Evaluate(3044, baseState)
 
             assert.is_near(baseResult.expectedDamageWithMiss * 1.07, result.expectedDamageWithMiss, 0.5)
         end)

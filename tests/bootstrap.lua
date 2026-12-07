@@ -6,15 +6,15 @@
 -------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------
--- WoW global stubs (referenced by Data/Constants files)
+-- WoW global stubs (referenced by ClientProfiles/Constants files)
 -------------------------------------------------------------------------------
 Enum = Enum or {}
 
 -------------------------------------------------------------------------------
--- Namespace setup (mirrors Core/Init.lua without Ace3 dependencies)
+-- Namespace setup (mirrors Runtime/AddonLifecycle.lua without Ace3 dependencies)
 -------------------------------------------------------------------------------
 local ns = {}
-ns.Engine = {}
+ns.Calculation = {}
 
 -------------------------------------------------------------------------------
 -- File loader helper
@@ -30,12 +30,12 @@ end
 -------------------------------------------------------------------------------
 -- Load modules in TOC order
 -------------------------------------------------------------------------------
-LoadFile("Core/Constants.lua")
+LoadFile("Calculation/SpellDefinitions.lua")
 -- Use the same profile manifest as the addon instead of a duplicate class list.
 local toc = assert(io.open("PhDamage.toc", "r"))
 local tocContents = toc:read("*a")
 toc:close()
-local manifestPath = assert(tocContents:match("(Data[^\r\n]+%.xml)")):gsub("\\", "/")
+local manifestPath = assert(tocContents:match("(ClientProfiles[^\r\n]+%.xml)")):gsub("\\", "/")
 local manifestDirectory = assert(manifestPath:match("^(.*/)"))
 local manifest = assert(io.open(manifestPath, "r"))
 local xml = manifest:read("*a")
@@ -43,11 +43,11 @@ manifest:close()
 for filename in xml:gmatch('<Script file="([^"]+)"/>') do
     LoadFile(manifestDirectory .. filename)
 end
-LoadFile("Core/SpellResolver.lua")
-LoadFile("Engine/SpellCalc.lua")
-LoadFile("Engine/ModifierCalc.lua")
-LoadFile("Engine/CritCalc.lua")
-LoadFile("Engine/Pipeline.lua")
+LoadFile("Calculation/SpellRankLookup.lua")
+LoadFile("Calculation/BaseSpellValues.lua")
+LoadFile("Calculation/SpellModifiers.lua")
+LoadFile("Calculation/ExpectedSpellResult.lua")
+LoadFile("Calculation/SpellEvaluator.lua")
 
 -------------------------------------------------------------------------------
 -- Deep copy utility (ensures each test gets an independent state)
@@ -461,19 +461,19 @@ if isMain then
     assert(auraCount > 0, "AuraMap is empty")
 
     -- Verify Engine modules wired
-    assert(ns.Engine.SpellCalc, "Engine.SpellCalc not loaded")
-    assert(ns.Engine.ModifierCalc, "Engine.ModifierCalc not loaded")
-    assert(ns.Engine.CritCalc, "Engine.CritCalc not loaded")
-    assert(ns.Engine.Pipeline, "Engine.Pipeline not loaded")
+    assert(ns.Calculation.BaseSpellValues, "Calculation.BaseSpellValues not loaded")
+    assert(ns.Calculation.SpellModifiers, "Calculation.SpellModifiers not loaded")
+    assert(ns.Calculation.ExpectedSpellResult, "Calculation.ExpectedSpellResult not loaded")
+    assert(ns.Calculation.SpellEvaluator, "Calculation.SpellEvaluator not loaded")
 
-    -- Verify SpellResolver wired
-    assert(ns.SpellResolver, "SpellResolver not loaded")
-    assert(type(ns.SpellResolver.Resolve) == "function", "SpellResolver.Resolve not a function")
+    -- Verify SpellRankLookup wired
+    assert(ns.SpellRankLookup, "SpellRankLookup not loaded")
+    assert(type(ns.SpellRankLookup.ResolveSpellID) == "function", "SpellRankLookup.ResolveSpellID not a function")
 
-    -- Verify Pipeline runs end-to-end
+    -- Verify SpellEvaluator runs end-to-end
     local state = MakePlayerState()
-    local result = ns.Engine.Pipeline.Calculate(686, state)  -- Shadow Bolt
-    assert(result, "Pipeline.Calculate returned nil for Shadow Bolt (686)")
+    local result = ns.Calculation.SpellEvaluator.Evaluate(686, state)  -- Shadow Bolt
+    assert(result, "SpellEvaluator.Evaluate returned nil for Shadow Bolt (686)")
     assert(result.spellName == "Shadow Bolt", "Unexpected spellName: " .. tostring(result.spellName))
     assert(result.dps and result.dps > 0, "Shadow Bolt DPS should be > 0")
 

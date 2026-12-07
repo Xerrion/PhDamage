@@ -1,16 +1,16 @@
 -------------------------------------------------------------------------------
--- test_modifiercalc.lua
--- Unit tests for PhDamage Engine.ModifierCalc
+-- test_spell_modifiers.lua
+-- Unit tests for PhDamage Engine.SpellModifiers
 -------------------------------------------------------------------------------
 
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makePlayerState = bootstrap.makePlayerState
 
-describe("ModifierCalc", function()
+describe("SpellModifiers", function()
     local playerState
-    local SpellCalc = ns.Engine.SpellCalc
-    local ModifierCalc = ns.Engine.ModifierCalc
+    local BaseSpellValues = ns.Calculation.BaseSpellValues
+    local SpellModifiers = ns.Calculation.SpellModifiers
 
     before_each(function()
         playerState = makePlayerState()
@@ -24,110 +24,110 @@ describe("ModifierCalc", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
             local filter = { school = 32 }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should not match Searing Pain with school = 32 filter", function()
             local spellData = ns.SpellData[5676]
             local rankData = spellData.ranks[8]
             local filter = { school = 32 }
-            assert.is_false(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_false(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match Searing Pain with school = 4 (Fire) filter", function()
             local spellData = ns.SpellData[5676]
             local rankData = spellData.ranks[8]
             local filter = { school = 4 }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match Shadow Bolt with spellNames filter containing its name", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
             local filter = { spellNames = {"Shadow Bolt"} }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should not match Corruption with spellNames = {'Shadow Bolt'}", function()
             local spellData = ns.SpellData[172]
             local rankData = spellData.ranks[8]
             local filter = { spellNames = {"Shadow Bolt"} }
-            assert.is_false(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_false(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match Shadow Bolt with spellType = 'direct' filter", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
             local filter = { spellType = "direct" }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should not match Corruption with spellType = 'direct' filter", function()
             local spellData = ns.SpellData[172]
             local rankData = spellData.ranks[8]
             local filter = { spellType = "direct" }
-            assert.is_false(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_false(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match Corruption with spellType = 'dot' filter", function()
             local spellData = ns.SpellData[172]
             local rankData = spellData.ranks[8]
             local filter = { spellType = "dot" }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match Shadow Bolt with combined school + spellType filter", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
             local filter = { school = 32, spellType = "direct" }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should not match Corruption with school = 32 + spellType = 'direct'", function()
             local spellData = ns.SpellData[172]
             local rankData = spellData.ranks[8]
             local filter = { school = 32, spellType = "direct" }
-            assert.is_false(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_false(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match with schools list filter", function()
             local spellData = ns.SpellData[5676]  -- Searing Pain (Fire = 4)
             local rankData = spellData.ranks[8]
             local filter = { schools = {4, 32} }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should not match when school is absent from schools list", function()
             local spellData = ns.SpellData[686]  -- Shadow Bolt (Shadow = 32)
             local rankData = spellData.ranks[11]
             local filter = { schools = {4, 16} }  -- Fire, Frost
-            assert.is_false(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_false(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match with spellID filter on the correct rank", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
             local filter = { spellID = 27209 }
-            assert.is_true(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should not match with spellID filter on a different rank", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
             local filter = { spellID = 25307 }  -- rank 10 spellID
-            assert.is_false(ModifierCalc.MatchesFilter(filter, spellData, rankData))
+            assert.is_false(SpellModifiers.MatchesFilter(filter, spellData, rankData))
         end)
 
         it("should match everything with nil filter", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            assert.is_true(ModifierCalc.MatchesFilter(nil, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter(nil, spellData, rankData))
         end)
 
         it("should match everything with empty filter table", function()
             local spellData = ns.SpellData[172]
             local rankData = spellData.ranks[8]
-            assert.is_true(ModifierCalc.MatchesFilter({}, spellData, rankData))
+            assert.is_true(SpellModifiers.MatchesFilter({}, spellData, rankData))
         end)
     end)
 
@@ -138,8 +138,8 @@ describe("ModifierCalc", function()
         it("should return default accumulator values", function()
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -166,8 +166,8 @@ describe("ModifierCalc", function()
             playerState.talents["1:11"] = 5
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -178,8 +178,8 @@ describe("ModifierCalc", function()
             playerState.talents["1:11"] = 3
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -190,8 +190,8 @@ describe("ModifierCalc", function()
             playerState.talents["1:18"] = 5
             local spellData = ns.SpellData[172]
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -203,8 +203,8 @@ describe("ModifierCalc", function()
             playerState.talents["1:18"] = 5  -- +5% Corruption
             local spellData = ns.SpellData[172]
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -215,8 +215,8 @@ describe("ModifierCalc", function()
             playerState.talents["1:18"] = 5
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -227,8 +227,8 @@ describe("ModifierCalc", function()
             playerState.talents["3:8"] = 5
             local spellData = ns.SpellData[5676]
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -239,8 +239,8 @@ describe("ModifierCalc", function()
             playerState.talents["3:8"] = 5
             local spellData = ns.SpellData[686]  -- Shadow Bolt (Shadow)
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -251,8 +251,8 @@ describe("ModifierCalc", function()
             playerState.talents["3:11"] = 5
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -263,8 +263,8 @@ describe("ModifierCalc", function()
             playerState.talents["3:2"] = 5
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local result, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local result, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -276,8 +276,8 @@ describe("ModifierCalc", function()
             playerState.talents["3:7"] = 3
             local spellData = ns.SpellData[5676]
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -288,8 +288,8 @@ describe("ModifierCalc", function()
             playerState.talents["3:9"] = 1
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -300,8 +300,8 @@ describe("ModifierCalc", function()
             playerState.talents["1:11"] = 5  -- +10% Shadow damage
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local result, _ = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local result, _ = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -318,8 +318,8 @@ describe("ModifierCalc", function()
             playerState.auras.target[33198] = true
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -330,8 +330,8 @@ describe("ModifierCalc", function()
             playerState.auras.target[33198] = true
             local spellData = ns.SpellData[5676]  -- Searing Pain (Fire)
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -342,8 +342,8 @@ describe("ModifierCalc", function()
             playerState.auras.target[15258] = 5  -- 5 stacks = full +10%
             local spellData = ns.SpellData[686]  -- Shadow Bolt
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -354,8 +354,8 @@ describe("ModifierCalc", function()
             playerState.auras.target[15258] = 5
             local spellData = ns.SpellData[5676]  -- Searing Pain (Fire)
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -367,8 +367,8 @@ describe("ModifierCalc", function()
             playerState.auras.target[15258] = 5     -- Shadow Weaving +10% (5 stacks)
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -380,8 +380,8 @@ describe("ModifierCalc", function()
             playerState.auras.player[28189] = true  -- Fel Armor R2
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -392,8 +392,8 @@ describe("ModifierCalc", function()
             playerState.auras.target[27215] = true  -- Immolate on target
             local spellData = ns.SpellData[29722]   -- Incinerate
             local rankData = spellData.ranks[2]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 

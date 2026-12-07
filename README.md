@@ -80,25 +80,24 @@ All commands use the `/phd` prefix (or the full `/phdamage`):
 
 ## 🏗 Architecture
 
-The addon enforces a strict 4-layer separation to ensure the core engine remains pure and testable outside of the
-World of Warcraft environment.
+| Directory | Responsibility |
+|:----------|:---------------|
+| `Runtime/` | Addon lifecycle, events, settings, and reading live player/target state |
+| `ClientProfiles/` | Per-client combat rules, spell ranks, talents, and auras |
+| `Calculation/` | Pure Lua spell lookup and expected-value calculations; no WoW API calls |
+| `Display/` | Tooltips, action-bar overlays, and slash-command output |
 
-| Layer        | Directory        | Responsibility                                                               |
-|:-------------|:-----------------|:-----------------------------------------------------------------------------|
-| Shell        | `Core/`          | Owns lifecycle, slash commands, and options; the only layer calling WoW APIs |
-| Engine       | `Engine/`        | Pure Lua computation pipeline (coefficients, talents, crit); zero WoW deps  |
-| Data         | `Data/`          | Client profiles for combat rules, spell ranks, talents and auras           |
-| Presentation | `Presentation/`  | Display logic including action bar overlays and tooltip formatting           |
-
-The TOC selects `Data/TBC/embeds.xml`, which loads the TBC profile and its class data.
-The engine accepts the profile explicitly when testing or comparing implementations. The default profile and existing
-result fields remain unchanged for TBC. A future client can use a separate data profile and API adapter rather than
-reusing TBC spell data or adding version checks throughout the calculator.
+The TOC selects `ClientProfiles/TBCAnniversary/embeds.xml`. For one spell, the usual path is
+`PlayerStateReader.GetCachedState()` → `SpellRankLookup.ResolveSpellID(spellID)` →
+`SpellEvaluator.Evaluate(baseSpellID, playerState, rankIndex)`. The lookup converts a cast or tick ID into the
+base ID and rank used by the catalog. The evaluator combines unmodified rank values, talent and aura modifiers,
+and expected hit and crit outcomes. It accepts an optional client profile for tests without changing the addon's
+active profile.
 
 ## 🧪 Development
 
-Contributors should refer to `AGENTS.md` for full coding standards. The project maintains a 36-spec test suite powered
-by busted. Run `luacheck .` for linting and `busted --verbose` to verify the engine before submitting pull requests.
+See `AGENTS.md` for the coding guidelines. Run `luacheck .` and `lua tests/RunBusted.lua --verbose`
+with Lua 5.1 and Busted installed.
 
 ## 🤝 Contributing
 

@@ -1,9 +1,9 @@
 -------------------------------------------------------------------------------
--- SpellResolver.lua
+-- SpellRankLookup.lua
 -- Resolves any known spell ID (base, rank cast, or per-tick effect) to the
 -- base SpellData key plus rank index. Pure Lua: no WoW API, no events.
 --
--- Loaded after Data/ so ns.SpellData is fully populated before first use.
+-- Loaded after ClientProfiles/ so ns.SpellData is fully populated before first use.
 --
 -- Supported versions: TBC Anniversary
 -------------------------------------------------------------------------------
@@ -15,9 +15,9 @@ local pairs = pairs
 local ipairs = ipairs
 local type = type
 
----@class SpellResolver
-local SpellResolver = {}
-ns.SpellResolver = SpellResolver
+---@class SpellRankLookup
+local SpellRankLookup = {}
+ns.SpellRankLookup = SpellRankLookup
 
 -------------------------------------------------------------------------------
 -- Internal lookup table
@@ -27,7 +27,7 @@ ns.SpellResolver = SpellResolver
 -- Built lazily on first Resolve() call. Cached for the rest of the session
 -- because ns.SpellData is declarative and never mutated at runtime today.
 -- If a future feature mutates ns.SpellData (hot-reload, debug overrides),
--- callers MUST invoke SpellResolver.Rebuild() afterwards.
+-- callers MUST invoke SpellRankLookup.Rebuild() afterwards.
 -------------------------------------------------------------------------------
 local lookup = nil
 
@@ -74,10 +74,10 @@ end
 
 ---Resolve a spell ID (base, rank cast, or per-tick effect) to its base
 ---SpellData key plus rank index.
----@param spellID number
+---@param spellID number Catalog base spell ID, a rank’s cast ID, or a registered periodic effect ID.
 ---@return number? baseID The key in ns.SpellData, or nil if unknown
 ---@return number? rankIndex The rank index within ns.SpellData[baseID].ranks, or nil
-function SpellResolver.Resolve(spellID)
+function SpellRankLookup.ResolveSpellID(spellID)
     if type(spellID) ~= "number" then
         return nil, nil
     end
@@ -96,6 +96,6 @@ end
 
 ---Force a rebuild of the internal lookup table. Call after ns.SpellData
 ---mutations (currently never happens; future-proofing for hot-reload).
-function SpellResolver.Rebuild()
+function SpellRankLookup.Rebuild()
     lookup = nil
 end

@@ -14,7 +14,7 @@ local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeRogueState = bootstrap.makeRogueState
 
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 -------------------------------------------------------------------------------
 -- Helper: create a dagger-equipped rogue state for Backstab/Ambush/Mutilate
@@ -45,7 +45,7 @@ describe("Rogue Spells", function()
 
         it("calculates R10 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1752, state)
+            local result = SpellEvaluator.Evaluate(1752, state)
             assert.is_not_nil(result)
             assert.equals("Sinister Strike", result.spellName)
             assert.is_near(570.86, result.minDmg, 0.01)
@@ -54,7 +54,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1752, state, 1)
+            local result = SpellEvaluator.Evaluate(1752, state, 1)
             assert.is_not_nil(result)
             assert.equals("Sinister Strike", result.spellName)
             assert.is_near(475.86, result.minDmg, 0.01)
@@ -67,14 +67,14 @@ describe("Rogue Spells", function()
             -- AP bonus = 3000/14 * 2.4 = 514.286
             -- R10 min = (130 + 514.286 + 98) * 1.0 = 742.286
             -- R10 max = (243 + 514.286 + 98) * 1.0 = 855.286
-            local result = Pipeline.Calculate(1752, state)
+            local result = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(742.29, result.minDmg, 0.01)
             assert.is_near(855.29, result.maxDmg, 0.01)
         end)
 
         it("has correct spell metadata", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1752, state)
+            local result = SpellEvaluator.Evaluate(1752, state)
             assert.equals("Sinister Strike", result.spellName)
             assert.equals(ns.SCHOOL_PHYSICAL, result.school)
             assert.equals("direct", result.spellType)
@@ -94,7 +94,7 @@ describe("Rogue Spells", function()
 
         it("calculates R10 base damage with dagger", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(53, state)
+            local result = SpellEvaluator.Evaluate(53, state)
             assert.is_not_nil(result)
             assert.equals("Backstab", result.spellName)
             assert.is_near(896.79, result.minDmg, 0.01)
@@ -103,7 +103,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage with dagger", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(53, state, 1)
+            local result = SpellEvaluator.Evaluate(53, state, 1)
             assert.is_not_nil(result)
             assert.is_near(536.79, result.minDmg, 0.01)
             assert.is_near(667.29, result.maxDmg, 0.01)
@@ -115,14 +115,14 @@ describe("Rogue Spells", function()
             -- AP bonus = 3000/14 * 1.7 = 364.286
             -- R10 min = (100 + 364.286 + 255) * 1.5 = 1078.929
             -- R10 max = (187 + 364.286 + 255) * 1.5 = 1209.429
-            local result = Pipeline.Calculate(53, state)
+            local result = SpellEvaluator.Evaluate(53, state)
             assert.is_near(1078.93, result.minDmg, 0.01)
             assert.is_near(1209.43, result.maxDmg, 0.01)
         end)
 
         it("applies 1.5x weapon multiplier", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(53, state)
+            local result = SpellEvaluator.Evaluate(53, state)
             -- Verify multiplier by checking ratio: with flat=0 and same weapon,
             -- damage should be exactly 1.5x of a 1.0 multiplier strike
             -- min without mult = 100 + 242.857 + 255 = 597.857
@@ -144,7 +144,7 @@ describe("Rogue Spells", function()
 
         it("calculates R7 base damage with dagger", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(8676, state)
+            local result = SpellEvaluator.Evaluate(8676, state)
             assert.is_not_nil(result)
             assert.equals("Ambush", result.spellName)
             assert.is_near(1864.11, result.minDmg, 0.01)
@@ -153,7 +153,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage with dagger", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(8676, state, 1)
+            local result = SpellEvaluator.Evaluate(8676, state, 1)
             assert.is_not_nil(result)
             assert.is_near(1135.36, result.minDmg, 0.01)
             assert.is_near(1374.61, result.maxDmg, 0.01)
@@ -165,14 +165,14 @@ describe("Rogue Spells", function()
             -- AP bonus = 3000/14 * 1.7 = 364.286
             -- R7 min = (100 + 364.286 + 335) * 2.75 = 2198.036
             -- R7 max = (187 + 364.286 + 335) * 2.75 = 2437.286
-            local result = Pipeline.Calculate(8676, state)
+            local result = SpellEvaluator.Evaluate(8676, state)
             assert.is_near(2198.04, result.minDmg, 0.01)
             assert.is_near(2437.29, result.maxDmg, 0.01)
         end)
 
         it("applies 2.75x weapon multiplier", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(8676, state)
+            local result = SpellEvaluator.Evaluate(8676, state)
             -- R7 base before mult = 100 + 242.857 + 335 = 677.857
             -- * 2.75 = 1864.107
             assert.is_near(1864.11, result.minDmg, 0.01)
@@ -192,7 +192,7 @@ describe("Rogue Spells", function()
 
         it("calculates R4 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(16511, state)
+            local result = SpellEvaluator.Evaluate(16511, state)
             assert.is_not_nil(result)
             assert.equals("Hemorrhage", result.spellName)
             assert.is_near(520.14, result.minDmg, 0.01)
@@ -201,7 +201,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage (same as R4 — all ranks have 0 flat)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(16511, state, 1)
+            local result = SpellEvaluator.Evaluate(16511, state, 1)
             assert.is_not_nil(result)
             assert.is_near(520.14, result.minDmg, 0.01)
             assert.is_near(644.44, result.maxDmg, 0.01)
@@ -213,14 +213,14 @@ describe("Rogue Spells", function()
             -- AP bonus = 3000/14 * 2.4 = 514.286
             -- R4 min = (130 + 514.286 + 0) * 1.1 = 708.714
             -- R4 max = (243 + 514.286 + 0) * 1.1 = 833.014
-            local result = Pipeline.Calculate(16511, state)
+            local result = SpellEvaluator.Evaluate(16511, state)
             assert.is_near(708.71, result.minDmg, 0.01)
             assert.is_near(833.01, result.maxDmg, 0.01)
         end)
 
         it("applies 1.1x weapon multiplier", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(16511, state)
+            local result = SpellEvaluator.Evaluate(16511, state)
             -- min before mult = 130 + 342.857 = 472.857
             -- * 1.1 = 520.143
             assert.is_near(520.14, result.minDmg, 0.01)
@@ -238,7 +238,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(14278, state)
+            local result = SpellEvaluator.Evaluate(14278, state)
             assert.is_not_nil(result)
             assert.equals("Ghostly Strike", result.spellName)
             assert.is_near(591.07, result.minDmg, 0.01)
@@ -251,14 +251,14 @@ describe("Rogue Spells", function()
             -- AP bonus = 3000/14 * 2.4 = 514.286
             -- R1 min = (130 + 514.286 + 0) * 1.25 = 805.357
             -- R1 max = (243 + 514.286 + 0) * 1.25 = 946.607
-            local result = Pipeline.Calculate(14278, state)
+            local result = SpellEvaluator.Evaluate(14278, state)
             assert.is_near(805.36, result.minDmg, 0.01)
             assert.is_near(946.61, result.maxDmg, 0.01)
         end)
 
         it("applies 1.25x weapon multiplier", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(14278, state)
+            local result = SpellEvaluator.Evaluate(14278, state)
             -- min before mult = 130 + 342.857 = 472.857
             -- * 1.25 = 591.071
             assert.is_near(591.07, result.minDmg, 0.01)
@@ -279,7 +279,7 @@ describe("Rogue Spells", function()
 
         it("calculates R4 base damage (MH) with dagger", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(1329, state)
+            local result = SpellEvaluator.Evaluate(1329, state)
             assert.is_not_nil(result)
             assert.equals("Mutilate", result.spellName)
             assert.is_near(443.86, result.minDmg, 0.01)
@@ -288,7 +288,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage (MH) with dagger", function()
             local state = makeDaggerRogueState()
-            local result = Pipeline.Calculate(1329, state, 1)
+            local result = SpellEvaluator.Evaluate(1329, state, 1)
             assert.is_not_nil(result)
             assert.is_near(386.86, result.minDmg, 0.01)
             assert.is_near(473.86, result.maxDmg, 0.01)
@@ -300,7 +300,7 @@ describe("Rogue Spells", function()
             -- AP bonus = 3000/14 * 1.7 = 364.286
             -- R4 min = (100 + 364.286 + 101) * 1.0 = 565.286
             -- R4 max = (187 + 364.286 + 101) * 1.0 = 652.286
-            local result = Pipeline.Calculate(1329, state)
+            local result = SpellEvaluator.Evaluate(1329, state)
             assert.is_near(565.29, result.minDmg, 0.01)
             assert.is_near(652.29, result.maxDmg, 0.01)
         end)
@@ -318,7 +318,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(5938, state)
+            local result = SpellEvaluator.Evaluate(5938, state)
             assert.is_not_nil(result)
             assert.equals("Shiv", result.spellName)
             assert.is_near(472.86, result.minDmg, 0.01)
@@ -331,7 +331,7 @@ describe("Rogue Spells", function()
             -- AP bonus = 3000/14 * 2.4 = 514.286
             -- R1 min = (130 + 514.286 + 0) * 1.0 = 644.286
             -- R1 max = (243 + 514.286 + 0) * 1.0 = 757.286
-            local result = Pipeline.Calculate(5938, state)
+            local result = SpellEvaluator.Evaluate(5938, state)
             assert.is_near(644.29, result.minDmg, 0.01)
             assert.is_near(757.29, result.maxDmg, 0.01)
         end)
@@ -347,7 +347,7 @@ describe("Rogue Spells", function()
 
         it("calculates R6 base damage (flat only)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1776, state)
+            local result = SpellEvaluator.Evaluate(1776, state)
             assert.is_not_nil(result)
             assert.equals("Gouge", result.spellName)
             assert.is_near(105, result.minDmg, 0.01)
@@ -356,7 +356,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1776, state, 1)
+            local result = SpellEvaluator.Evaluate(1776, state, 1)
             assert.is_not_nil(result)
             assert.is_near(10, result.minDmg, 0.01)
             assert.is_near(10, result.maxDmg, 0.01)
@@ -365,7 +365,7 @@ describe("Rogue Spells", function()
         it("is not affected by AP changes", function()
             local state = makeRogueState()
             state.stats.attackPower = 5000
-            local result = Pipeline.Calculate(1776, state)
+            local result = SpellEvaluator.Evaluate(1776, state)
             assert.is_near(105, result.minDmg, 0.01)
             assert.is_near(105, result.maxDmg, 0.01)
         end)
@@ -374,7 +374,7 @@ describe("Rogue Spells", function()
             local state = makeRogueState()
             state.stats.mainHandWeaponDmgMin = 500
             state.stats.mainHandWeaponDmgMax = 700
-            local result = Pipeline.Calculate(1776, state)
+            local result = SpellEvaluator.Evaluate(1776, state)
             assert.is_near(105, result.minDmg, 0.01)
             assert.is_near(105, result.maxDmg, 0.01)
         end)
@@ -400,7 +400,7 @@ describe("Rogue Spells", function()
 
         it("calculates R10 damage (base + AP coefficient)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2098, state)
+            local result = SpellEvaluator.Evaluate(2098, state)
             assert.is_not_nil(result)
             assert.equals("Eviscerate", result.spellName)
             assert.is_near(1285, result.minDmg, 1)
@@ -412,7 +412,7 @@ describe("Rogue Spells", function()
             -- R1: minDmg=95, maxDmg=105, apCoeff=0.15
             -- AP dmg = 2000 * 0.15 = 300
             -- min = 95 + 300 = 395, max = 105 + 300 = 405
-            local result = Pipeline.Calculate(2098, state, 1)
+            local result = SpellEvaluator.Evaluate(2098, state, 1)
             assert.is_not_nil(result)
             assert.is_near(395, result.minDmg, 1)
             assert.is_near(405, result.maxDmg, 1)
@@ -424,14 +424,14 @@ describe("Rogue Spells", function()
             -- AP damage = 3000 * 0.15 = 450
             -- R10 min = 985 + 450 = 1435
             -- R10 max = 1105 + 450 = 1555
-            local result = Pipeline.Calculate(2098, state)
+            local result = SpellEvaluator.Evaluate(2098, state)
             assert.is_near(1435, result.minDmg, 1)
             assert.is_near(1555, result.maxDmg, 1)
         end)
 
         it("has correct spell metadata", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2098, state)
+            local result = SpellEvaluator.Evaluate(2098, state)
             assert.equals("Eviscerate", result.spellName)
             assert.equals(ns.SCHOOL_PHYSICAL, result.school)
             assert.equals("direct", result.spellType)
@@ -456,7 +456,7 @@ describe("Rogue Spells", function()
 
         it("calculates R7 total DoT damage (base + AP)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1943, state)
+            local result = SpellEvaluator.Evaluate(1943, state)
             assert.is_not_nil(result)
             assert.equals("Rupture", result.spellName)
             assert.is_near(1480, result.totalDmg, 1)
@@ -464,7 +464,7 @@ describe("Rogue Spells", function()
 
         it("has correct tick damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1943, state)
+            local result = SpellEvaluator.Evaluate(1943, state)
             -- 1480 / 8 ticks = 185 per tick
             assert.is_near(185, result.tickDmg, 1)
         end)
@@ -474,19 +474,19 @@ describe("Rogue Spells", function()
             state.stats.attackPower = 3000
             -- AP damage = 3000 * 0.24 = 720
             -- totalDmg = 1000 + 720 = 1720
-            local result = Pipeline.Calculate(1943, state)
+            local result = SpellEvaluator.Evaluate(1943, state)
             assert.is_near(1720, result.totalDmg, 1)
         end)
 
         it("cannot crit", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1943, state)
+            local result = SpellEvaluator.Evaluate(1943, state)
             assert.equals(0, result.critChance)
         end)
 
         it("has correct DoT metadata", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(1943, state)
+            local result = SpellEvaluator.Evaluate(1943, state)
             assert.is_true(result.isDot)
             assert.equals(8, result.numTicks)
             assert.equals(16, result.duration)
@@ -508,7 +508,7 @@ describe("Rogue Spells", function()
 
         it("calculates R2 damage (base + AP coefficient)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(32645, state)
+            local result = SpellEvaluator.Evaluate(32645, state)
             assert.is_not_nil(result)
             assert.equals("Envenom", result.spellName)
             assert.is_near(1200, result.minDmg, 1)
@@ -519,7 +519,7 @@ describe("Rogue Spells", function()
             local state = makeRogueState()
             -- R1: minDmg=650, maxDmg=650, apCoeff=0.15
             -- AP dmg = 300, total = 650 + 300 = 950
-            local result = Pipeline.Calculate(32645, state, 1)
+            local result = SpellEvaluator.Evaluate(32645, state, 1)
             assert.is_not_nil(result)
             assert.is_near(950, result.minDmg, 1)
             assert.is_near(950, result.maxDmg, 1)
@@ -530,20 +530,20 @@ describe("Rogue Spells", function()
             state.stats.attackPower = 3000
             -- AP damage = 3000 * 0.15 = 450
             -- R2 total = 900 + 450 = 1350
-            local result = Pipeline.Calculate(32645, state)
+            local result = SpellEvaluator.Evaluate(32645, state)
             assert.is_near(1350, result.minDmg, 1)
             assert.is_near(1350, result.maxDmg, 1)
         end)
 
         it("cannot crit", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(32645, state)
+            local result = SpellEvaluator.Evaluate(32645, state)
             assert.equals(0, result.critChance)
         end)
 
         it("has Nature school", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(32645, state)
+            local result = SpellEvaluator.Evaluate(32645, state)
             assert.equals(ns.SCHOOL_NATURE, result.school)
         end)
     end)
@@ -566,7 +566,7 @@ describe("Rogue Spells", function()
             state.stats.rangedCrit = 0.25
             state.stats.rangedHit = 0.00
             state.stats.weaponDamage = { min = 33, max = 50 }
-            local result = Pipeline.Calculate(26679, state)
+            local result = SpellEvaluator.Evaluate(26679, state)
             assert.is_not_nil(result)
             assert.equals("Deadly Throw", result.spellName)
         end)
@@ -577,7 +577,7 @@ describe("Rogue Spells", function()
             state.stats.rangedCrit = 0.25
             state.stats.rangedHit = 0.00
             state.stats.weaponDamage = { min = 0, max = 0 }
-            local result = Pipeline.Calculate(26679, state)
+            local result = SpellEvaluator.Evaluate(26679, state)
             assert.is_not_nil(result)
             -- With 0 RAP and 0 weapon damage, only flat bonus remains
             -- avgBase = (584 + 600) / 2 = 592
@@ -590,7 +590,7 @@ describe("Rogue Spells", function()
             state.stats.rangedCrit = 0
             state.stats.rangedHit = 0
             state.stats.weaponDamage = { min = 0, max = 0 }
-            local result = Pipeline.Calculate(26679, state)
+            local result = SpellEvaluator.Evaluate(26679, state)
             assert.equals("Deadly Throw", result.spellName)
             assert.equals(ns.SCHOOL_PHYSICAL, result.school)
             assert.equals("direct", result.spellType)
@@ -614,7 +614,7 @@ describe("Rogue Spells", function()
 
         it("calculates R8 total DoT damage (base + AP)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(703, state)
+            local result = SpellEvaluator.Evaluate(703, state)
             assert.is_not_nil(result)
             assert.equals("Garrote", result.spellName)
             assert.is_near(1170, result.totalDmg, 1)
@@ -622,7 +622,7 @@ describe("Rogue Spells", function()
 
         it("has correct tick damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(703, state)
+            local result = SpellEvaluator.Evaluate(703, state)
             -- 1170 / 6 ticks = 195 per tick
             assert.is_near(195, result.tickDmg, 1)
         end)
@@ -632,7 +632,7 @@ describe("Rogue Spells", function()
             -- R1: totalDmg=144, apCoeff=0.18
             -- AP damage = 2000 * 0.18 = 360
             -- total = 144 + 360 = 504
-            local result = Pipeline.Calculate(703, state, 1)
+            local result = SpellEvaluator.Evaluate(703, state, 1)
             assert.is_not_nil(result)
             assert.is_near(504, result.totalDmg, 1)
         end)
@@ -642,19 +642,19 @@ describe("Rogue Spells", function()
             state.stats.attackPower = 3000
             -- AP damage = 3000 * 0.18 = 540
             -- R8 totalDmg = 810 + 540 = 1350
-            local result = Pipeline.Calculate(703, state)
+            local result = SpellEvaluator.Evaluate(703, state)
             assert.is_near(1350, result.totalDmg, 1)
         end)
 
         it("cannot crit", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(703, state)
+            local result = SpellEvaluator.Evaluate(703, state)
             assert.equals(0, result.critChance)
         end)
 
         it("has correct DoT metadata", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(703, state)
+            local result = SpellEvaluator.Evaluate(703, state)
             assert.is_true(result.isDot)
             assert.equals(6, result.numTicks)
             assert.equals(18, result.duration)
@@ -671,7 +671,7 @@ describe("Rogue Spells", function()
 
         it("calculates R7 base damage (flat only)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(8679, state)
+            local result = SpellEvaluator.Evaluate(8679, state)
             assert.is_not_nil(result)
             assert.equals("Instant Poison", result.spellName)
             assert.is_near(146, result.minDmg, 0.01)
@@ -680,7 +680,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(8679, state, 1)
+            local result = SpellEvaluator.Evaluate(8679, state, 1)
             assert.is_not_nil(result)
             assert.is_near(19, result.minDmg, 0.01)
             assert.is_near(25, result.maxDmg, 0.01)
@@ -689,14 +689,14 @@ describe("Rogue Spells", function()
         it("is not affected by AP changes", function()
             local state = makeRogueState()
             state.stats.attackPower = 5000
-            local result = Pipeline.Calculate(8679, state)
+            local result = SpellEvaluator.Evaluate(8679, state)
             assert.is_near(146, result.minDmg, 0.01)
             assert.is_near(194, result.maxDmg, 0.01)
         end)
 
         it("has Nature school", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(8679, state)
+            local result = SpellEvaluator.Evaluate(8679, state)
             assert.equals(ns.SCHOOL_NATURE, result.school)
         end)
     end)
@@ -712,7 +712,7 @@ describe("Rogue Spells", function()
 
         it("calculates R7 total DoT damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2823, state)
+            local result = SpellEvaluator.Evaluate(2823, state)
             assert.is_not_nil(result)
             assert.equals("Deadly Poison", result.spellName)
             assert.is_near(180, result.totalDmg, 0.01)
@@ -720,14 +720,14 @@ describe("Rogue Spells", function()
 
         it("has correct tick damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2823, state)
+            local result = SpellEvaluator.Evaluate(2823, state)
             -- 180 / 4 = 45
             assert.is_near(45, result.tickDmg, 0.01)
         end)
 
         it("calculates R1 total DoT damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2823, state, 1)
+            local result = SpellEvaluator.Evaluate(2823, state, 1)
             assert.is_not_nil(result)
             assert.is_near(36, result.totalDmg, 0.01)
         end)
@@ -735,19 +735,19 @@ describe("Rogue Spells", function()
         it("is not affected by AP changes", function()
             local state = makeRogueState()
             state.stats.attackPower = 5000
-            local result = Pipeline.Calculate(2823, state)
+            local result = SpellEvaluator.Evaluate(2823, state)
             assert.is_near(180, result.totalDmg, 0.01)
         end)
 
         it("cannot crit", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2823, state)
+            local result = SpellEvaluator.Evaluate(2823, state)
             assert.equals(0, result.critChance)
         end)
 
         it("has correct DoT metadata", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2823, state)
+            local result = SpellEvaluator.Evaluate(2823, state)
             assert.is_true(result.isDot)
             assert.equals(4, result.numTicks)
             assert.equals(12, result.duration)
@@ -755,7 +755,7 @@ describe("Rogue Spells", function()
 
         it("has Nature school", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(2823, state)
+            local result = SpellEvaluator.Evaluate(2823, state)
             assert.equals(ns.SCHOOL_NATURE, result.school)
         end)
     end)
@@ -770,7 +770,7 @@ describe("Rogue Spells", function()
 
         it("calculates R5 base damage (flat only)", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(13219, state)
+            local result = SpellEvaluator.Evaluate(13219, state)
             assert.is_not_nil(result)
             assert.equals("Wound Poison", result.spellName)
             assert.is_near(65, result.minDmg, 0.01)
@@ -779,7 +779,7 @@ describe("Rogue Spells", function()
 
         it("calculates R1 base damage", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(13219, state, 1)
+            local result = SpellEvaluator.Evaluate(13219, state, 1)
             assert.is_not_nil(result)
             assert.is_near(17, result.minDmg, 0.01)
             assert.is_near(17, result.maxDmg, 0.01)
@@ -788,14 +788,14 @@ describe("Rogue Spells", function()
         it("is not affected by AP changes", function()
             local state = makeRogueState()
             state.stats.attackPower = 5000
-            local result = Pipeline.Calculate(13219, state)
+            local result = SpellEvaluator.Evaluate(13219, state)
             assert.is_near(65, result.minDmg, 0.01)
             assert.is_near(65, result.maxDmg, 0.01)
         end)
 
         it("has Nature school", function()
             local state = makeRogueState()
-            local result = Pipeline.Calculate(13219, state)
+            local result = SpellEvaluator.Evaluate(13219, state)
             assert.equals(ns.SCHOOL_NATURE, result.school)
         end)
     end)

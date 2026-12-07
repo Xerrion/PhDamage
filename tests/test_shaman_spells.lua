@@ -13,7 +13,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeShamanState = bootstrap.makeShamanState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Shaman Spells", function()
 
@@ -33,7 +33,7 @@ describe("Shaman Spells", function()
 
         it("calculates base damage for Lightning Bolt R12", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
             assert.is_not_nil(result)
             assert.equals("Lightning Bolt", result.spellName)
             assert.is_near(1206.20, result.minDmg, 0.01)
@@ -43,7 +43,7 @@ describe("Shaman Spells", function()
         it("scales Lightning Bolt with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 0  -- Zero Nature SP
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
             -- With 0 SP: just base damage
             assert.is_near(571, result.minDmg, 0.01)
             assert.is_near(652, result.maxDmg, 0.01)
@@ -51,14 +51,14 @@ describe("Shaman Spells", function()
 
         it("has correct cast time for Lightning Bolt", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
             assert.is_near(2.5, result.castTime, 0.01)
         end)
 
         it("scales with increased spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 400  -- Lower Nature SP
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
             -- Expected: 571 + 400*0.794 = 888.6
             assert.is_near(888.60, result.minDmg, 0.01)
             -- Expected: 652 + 400*0.794 = 969.6
@@ -78,7 +78,7 @@ describe("Shaman Spells", function()
 
         it("calculates base damage for Chain Lightning R6", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(421, state)
+            local result = SpellEvaluator.Evaluate(421, state)
             assert.is_not_nil(result)
             assert.equals("Chain Lightning", result.spellName)
             -- R6: 734-838 + Nature SP 800 * 0.651 = 1254.8-1358.8
@@ -89,14 +89,14 @@ describe("Shaman Spells", function()
         it("scales Chain Lightning with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 0
-            local result = Pipeline.Calculate(421, state)
+            local result = SpellEvaluator.Evaluate(421, state)
             assert.is_near(734, result.minDmg, 0.01)
             assert.is_near(838, result.maxDmg, 0.01)
         end)
 
         it("has correct cast time for Chain Lightning", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(421, state)
+            local result = SpellEvaluator.Evaluate(421, state)
             assert.is_near(2.0, result.castTime, 0.01)
         end)
     end)
@@ -113,7 +113,7 @@ describe("Shaman Spells", function()
 
         it("calculates base damage for Earth Shock R8", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8042, state)
+            local result = SpellEvaluator.Evaluate(8042, state)
             assert.is_not_nil(result)
             assert.equals("Earth Shock", result.spellName)
             assert.is_near(966.80, result.minDmg, 0.01)
@@ -123,14 +123,14 @@ describe("Shaman Spells", function()
         it("scales Earth Shock with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 0
-            local result = Pipeline.Calculate(8042, state)
+            local result = SpellEvaluator.Evaluate(8042, state)
             assert.is_near(658, result.minDmg, 0.01)
             assert.is_near(692, result.maxDmg, 0.01)
         end)
 
         it("has correct cast time for Earth Shock", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8042, state)
+            local result = SpellEvaluator.Evaluate(8042, state)
             assert.is_near(1.5, result.castTime, 0.01)
         end)
     end)
@@ -152,13 +152,13 @@ describe("Shaman Spells", function()
     -- Direct portion:
     --   directMin = directMax = 377 + 171.2 = 548.2
     -- DoT total:
-    --   dotTotalDmg = 500 (after CritCalc.BuildHybridResult, before hit modifier)
+    --   dotTotalDmg = 500 (after ExpectedSpellResult.BuildHybridResult, before hit modifier)
     ---------------------------------------------------------------------------
     describe("Flame Shock", function()
 
         it("calculates direct damage for Flame Shock R7", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8050, state)
+            local result = SpellEvaluator.Evaluate(8050, state)
             assert.is_not_nil(result)
             assert.equals("Flame Shock", result.spellName)
             assert.equals("hybrid", result.spellType)
@@ -168,22 +168,22 @@ describe("Shaman Spells", function()
 
         it("calculates DoT damage for Flame Shock R7", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8050, state)
+            local result = SpellEvaluator.Evaluate(8050, state)
             -- dotTotalDmg = 420 + 80 = 500
             assert.is_near(500.00, result.dotTotalDmg, 0.01)
         end)
 
         it("has correct tick count and duration", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8050, state)
+            local result = SpellEvaluator.Evaluate(8050, state)
             assert.equals(4, result.numTicks)
             assert.equals(12, result.duration)
         end)
 
         it("has correct tick damage", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8050, state)
-            -- tickDamage from CritCalc.BuildHybridResult = dotWithHit / numTicks
+            local result = SpellEvaluator.Evaluate(8050, state)
+            -- tickDamage from ExpectedSpellResult.BuildHybridResult = dotWithHit / numTicks
             -- dotWithHit = dotDmg * hitProbability * (1 - armorReduction)
             -- dotDmg = 500, hitProb ~= 0.87 (1 - 0.16 + 0.03), armor = 0
             -- tickDamage = 500 * 0.87 / 4 = 108.75
@@ -194,7 +194,7 @@ describe("Shaman Spells", function()
         it("scales Flame Shock direct with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[4] = 0  -- Zero Fire SP
-            local result = Pipeline.Calculate(8050, state)
+            local result = SpellEvaluator.Evaluate(8050, state)
             -- Direct with 0 SP: 377
             assert.is_near(377, result.directMin, 0.01)
             assert.is_near(377, result.directMax, 0.01)
@@ -203,7 +203,7 @@ describe("Shaman Spells", function()
         it("scales Flame Shock DoT with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[4] = 0  -- Zero Fire SP
-            local result = Pipeline.Calculate(8050, state)
+            local result = SpellEvaluator.Evaluate(8050, state)
             -- DoT with 0 SP: just base 420
             assert.is_near(420, result.dotTotalDmg, 0.01)
         end)
@@ -225,7 +225,7 @@ describe("Shaman Spells", function()
 
         it("calculates base damage for Frost Shock R5", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8056, state)
+            local result = SpellEvaluator.Evaluate(8056, state)
             assert.is_not_nil(result)
             assert.equals("Frost Shock", result.spellName)
             assert.is_near(955.80, result.minDmg, 0.01)
@@ -235,14 +235,14 @@ describe("Shaman Spells", function()
         it("scales Frost Shock with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[16] = 0  -- Zero Frost SP
-            local result = Pipeline.Calculate(8056, state)
+            local result = SpellEvaluator.Evaluate(8056, state)
             assert.is_near(647, result.minDmg, 0.01)
             assert.is_near(683, result.maxDmg, 0.01)
         end)
 
         it("has correct cast time for Frost Shock", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8056, state)
+            local result = SpellEvaluator.Evaluate(8056, state)
             assert.is_near(1.5, result.castTime, 0.01)
         end)
     end)
@@ -263,7 +263,7 @@ describe("Shaman Spells", function()
 
         it("calculates base healing for Healing Wave R12", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
             assert.is_not_nil(result)
             assert.equals("Healing Wave", result.spellName)
             assert.is_near(2819.60, result.minDmg, 0.01)
@@ -273,14 +273,14 @@ describe("Shaman Spells", function()
         it("scales Healing Wave with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 0  -- Zero Nature SP
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
             assert.is_near(2134, result.minDmg, 0.01)
             assert.is_near(2436, result.maxDmg, 0.01)
         end)
 
         it("has correct cast time for Healing Wave", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
             assert.is_near(3.0, result.castTime, 0.01)
         end)
 
@@ -302,7 +302,7 @@ describe("Shaman Spells", function()
 
         it("calculates base healing for Lesser Healing Wave R7", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8004, state)
+            local result = SpellEvaluator.Evaluate(8004, state)
             assert.is_not_nil(result)
             assert.equals("Lesser Healing Wave", result.spellName)
             assert.is_near(1394.20, result.minDmg, 0.01)
@@ -312,14 +312,14 @@ describe("Shaman Spells", function()
         it("scales Lesser Healing Wave with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 0
-            local result = Pipeline.Calculate(8004, state)
+            local result = SpellEvaluator.Evaluate(8004, state)
             assert.is_near(1051, result.minDmg, 0.01)
             assert.is_near(1198, result.maxDmg, 0.01)
         end)
 
         it("has correct cast time for Lesser Healing Wave", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(8004, state)
+            local result = SpellEvaluator.Evaluate(8004, state)
             assert.is_near(1.5, result.castTime, 0.01)
         end)
 
@@ -341,7 +341,7 @@ describe("Shaman Spells", function()
 
         it("calculates base healing for Chain Heal R5", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(1064, state)
+            local result = SpellEvaluator.Evaluate(1064, state)
             assert.is_not_nil(result)
             assert.equals("Chain Heal", result.spellName)
             assert.is_near(1404.20, result.minDmg, 0.01)
@@ -351,14 +351,14 @@ describe("Shaman Spells", function()
         it("scales Chain Heal with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 0
-            local result = Pipeline.Calculate(1064, state)
+            local result = SpellEvaluator.Evaluate(1064, state)
             assert.is_near(833, result.minDmg, 0.01)
             assert.is_near(950, result.maxDmg, 0.01)
         end)
 
         it("has correct cast time for Chain Heal", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(1064, state)
+            local result = SpellEvaluator.Evaluate(1064, state)
             assert.is_near(2.5, result.castTime, 0.01)
         end)
 
@@ -384,7 +384,7 @@ describe("Shaman Spells", function()
 
         it("calculates base damage for Lightning Shield R9", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(324, state)
+            local result = SpellEvaluator.Evaluate(324, state)
             assert.is_not_nil(result)
             assert.equals("Lightning Shield", result.spellName)
             assert.is_near(551.00, result.minDmg, 0.01)
@@ -393,14 +393,14 @@ describe("Shaman Spells", function()
 
         it("has equal min and max damage", function()
             local state = makeShamanState()
-            local result = Pipeline.Calculate(324, state)
+            local result = SpellEvaluator.Evaluate(324, state)
             assert.equals(result.minDmg, result.maxDmg)
         end)
 
         it("scales Lightning Shield with spell power", function()
             local state = makeShamanState()
             state.stats.spellPower[8] = 0  -- Zero Nature SP
-            local result = Pipeline.Calculate(324, state)
+            local result = SpellEvaluator.Evaluate(324, state)
             assert.is_near(287, result.minDmg, 0.01)
             assert.is_near(287, result.maxDmg, 0.01)
         end)

@@ -12,9 +12,9 @@ local makePlayerState = bootstrap.makePlayerState
 -------------------------------------------------------------------------------
 describe("Improved Immolate (3:4)", function()
     local playerState
-    local SpellCalc = ns.Engine.SpellCalc
-    local ModifierCalc = ns.Engine.ModifierCalc
-    local Pipeline = ns.Engine.Pipeline
+    local BaseSpellValues = ns.Calculation.BaseSpellValues
+    local SpellModifiers = ns.Calculation.SpellModifiers
+    local SpellEvaluator = ns.Calculation.SpellEvaluator
 
     before_each(function()
         playerState = makePlayerState()
@@ -25,8 +25,8 @@ describe("Improved Immolate (3:4)", function()
             playerState.talents["3:4"] = 5
             local spellData = ns.SpellData[348]
             local rankData = spellData.ranks[9]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -39,8 +39,8 @@ describe("Improved Immolate (3:4)", function()
             -- No talent set
             local spellData = ns.SpellData[348]
             local rankData = spellData.ranks[9]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -51,8 +51,8 @@ describe("Improved Immolate (3:4)", function()
             playerState.talents["3:4"] = 3
             local spellData = ns.SpellData[348]
             local rankData = spellData.ranks[9]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -63,8 +63,8 @@ describe("Improved Immolate (3:4)", function()
             playerState.talents["3:4"] = 5
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -75,11 +75,11 @@ describe("Improved Immolate (3:4)", function()
     describe("pipeline integration", function()
         it("5/5 should increase Immolate direct portion by 25%, dot unchanged", function()
             -- Calculate without talent
-            local r0 = Pipeline.Calculate(348, playerState)
+            local r0 = SpellEvaluator.Evaluate(348, playerState)
 
             -- Calculate with talent 5/5
             playerState.talents["3:4"] = 5
-            local r5 = Pipeline.Calculate(348, playerState)
+            local r5 = SpellEvaluator.Evaluate(348, playerState)
 
             -- Direct portion should be ~1.25x of untalented
             assert.is_near(r0.directDamage * 1.25, r5.directDamage, 0.5)
@@ -88,9 +88,9 @@ describe("Improved Immolate (3:4)", function()
         end)
 
         it("3/5 should increase Immolate direct portion by 15%", function()
-            local r0 = Pipeline.Calculate(348, playerState)
+            local r0 = SpellEvaluator.Evaluate(348, playerState)
             playerState.talents["3:4"] = 3
-            local r3 = Pipeline.Calculate(348, playerState)
+            local r3 = SpellEvaluator.Evaluate(348, playerState)
 
             assert.is_near(r0.directDamage * 1.15, r3.directDamage, 0.5)
             assert.is_near(r0.dotDamage, r3.dotDamage, 0.01)
@@ -103,9 +103,9 @@ end)
 -------------------------------------------------------------------------------
 describe("Master Demonologist", function()
     local playerState
-    local SpellCalc = ns.Engine.SpellCalc
-    local ModifierCalc = ns.Engine.ModifierCalc
-    local Pipeline = ns.Engine.Pipeline
+    local BaseSpellValues = ns.Calculation.BaseSpellValues
+    local SpellModifiers = ns.Calculation.SpellModifiers
+    local SpellEvaluator = ns.Calculation.SpellEvaluator
 
     before_each(function()
         playerState = makePlayerState()
@@ -117,8 +117,8 @@ describe("Master Demonologist", function()
             playerState.auras.player[23761] = true
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -131,8 +131,8 @@ describe("Master Demonologist", function()
             playerState.auras.player[23761] = true
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -144,8 +144,8 @@ describe("Master Demonologist", function()
             playerState.auras.player[23761] = true
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -158,8 +158,8 @@ describe("Master Demonologist", function()
             -- No aura active
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -171,8 +171,8 @@ describe("Master Demonologist", function()
             playerState.auras.player[23761] = true
             local spellData = ns.SpellData[5676]  -- Searing Pain (Fire)
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -186,8 +186,8 @@ describe("Master Demonologist", function()
             playerState.auras.player[35702] = true
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -201,8 +201,8 @@ describe("Master Demonologist", function()
             playerState.auras.player[35702] = true
             local spellData = ns.SpellData[686]
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, modsFg = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, modsFg = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -210,8 +210,8 @@ describe("Master Demonologist", function()
             local ps2 = makePlayerState()
             ps2.talents["2:11"] = 5
             ps2.auras.player[23761] = true
-            local baseResult2 = SpellCalc.ComputeBase(spellData, rankData, ps2)
-            local _, modsSu = ModifierCalc.ApplyModifiers(
+            local baseResult2 = BaseSpellValues.CalculateForRank(spellData, rankData, ps2)
+            local _, modsSu = SpellModifiers.Apply(
                 baseResult2, spellData, ps2, ns.TalentMap, ns.AuraMap
             )
 
@@ -224,11 +224,11 @@ describe("Master Demonologist", function()
 
     describe("pipeline integration", function()
         it("Succubus 5/5 should boost Shadow Bolt total damage by 10%", function()
-            local r0 = Pipeline.Calculate(686, playerState)
+            local r0 = SpellEvaluator.Evaluate(686, playerState)
 
             playerState.talents["2:11"] = 5
             playerState.auras.player[23761] = true
-            local r5 = Pipeline.Calculate(686, playerState)
+            local r5 = SpellEvaluator.Evaluate(686, playerState)
 
             assert.is_near(r0.damageAfterMods * 1.10, r5.damageAfterMods, 0.5)
         end)
@@ -240,9 +240,9 @@ end)
 -------------------------------------------------------------------------------
 describe("Soul Siphon (1:4)", function()
     local playerState
-    local SpellCalc = ns.Engine.SpellCalc
-    local ModifierCalc = ns.Engine.ModifierCalc
-    local Pipeline = ns.Engine.Pipeline
+    local BaseSpellValues = ns.Calculation.BaseSpellValues
+    local SpellModifiers = ns.Calculation.SpellModifiers
+    local SpellEvaluator = ns.Calculation.SpellEvaluator
 
     before_each(function()
         playerState = makePlayerState()
@@ -254,8 +254,8 @@ describe("Soul Siphon (1:4)", function()
             playerState.afflictionCountOnTarget = afflictionCount
             local spellData = ns.SpellData[689]  -- Drain Life
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
             return mods
@@ -302,8 +302,8 @@ describe("Soul Siphon (1:4)", function()
             playerState.afflictionCountOnTarget = 5
             local spellData = ns.SpellData[689]
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
             assert.is_near(1.0, mods.damageMultiplier, 0.001)
@@ -316,8 +316,8 @@ describe("Soul Siphon (1:4)", function()
             playerState.afflictionCountOnTarget = 5
             local spellData = ns.SpellData[686]  -- Shadow Bolt
             local rankData = spellData.ranks[11]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -329,8 +329,8 @@ describe("Soul Siphon (1:4)", function()
             playerState.afflictionCountOnTarget = 3
             local spellData = ns.SpellData[1120]  -- Drain Soul
             local rankData = spellData.ranks[5]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -343,8 +343,8 @@ describe("Soul Siphon (1:4)", function()
             playerState.afflictionCountOnTarget = 5
             local spellData = ns.SpellData[172]  -- Corruption
             local rankData = spellData.ranks[8]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, playerState)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, playerState)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, playerState, ns.TalentMap, ns.AuraMap
             )
 
@@ -354,42 +354,42 @@ describe("Soul Siphon (1:4)", function()
 
     describe("pipeline integration", function()
         it("rank 2 + 3 afflictions should increase Drain Life damage by 12%", function()
-            local r0 = Pipeline.Calculate(689, playerState)
+            local r0 = SpellEvaluator.Evaluate(689, playerState)
 
             playerState.talents["1:4"] = 2
             playerState.afflictionCountOnTarget = 3
-            local r1 = Pipeline.Calculate(689, playerState)
+            local r1 = SpellEvaluator.Evaluate(689, playerState)
 
             assert.is_near(r0.damageAfterMods * 1.12, r1.damageAfterMods, 0.5)
         end)
 
         it("rank 2 + 15 afflictions should cap Drain Life at +60%", function()
-            local r0 = Pipeline.Calculate(689, playerState)
+            local r0 = SpellEvaluator.Evaluate(689, playerState)
 
             playerState.talents["1:4"] = 2
             playerState.afflictionCountOnTarget = 15
-            local r1 = Pipeline.Calculate(689, playerState)
+            local r1 = SpellEvaluator.Evaluate(689, playerState)
 
             assert.is_near(r0.damageAfterMods * 1.60, r1.damageAfterMods, 0.5)
         end)
 
         it("rank 1 + 12 afflictions should cap Drain Life at +24%", function()
-            local r0 = Pipeline.Calculate(689, playerState)
+            local r0 = SpellEvaluator.Evaluate(689, playerState)
 
             playerState.talents["1:4"] = 1
             playerState.afflictionCountOnTarget = 12
-            local r1 = Pipeline.Calculate(689, playerState)
+            local r1 = SpellEvaluator.Evaluate(689, playerState)
 
             -- 12 * 0.02 = 0.24, cap = 0.24 → exactly at cap
             assert.is_near(r0.damageAfterMods * 1.24, r1.damageAfterMods, 0.5)
         end)
 
         it("Drain Soul pipeline with rank 2 + 3 afflictions", function()
-            local r0 = Pipeline.Calculate(1120, playerState)
+            local r0 = SpellEvaluator.Evaluate(1120, playerState)
 
             playerState.talents["1:4"] = 2
             playerState.afflictionCountOnTarget = 3
-            local r1 = Pipeline.Calculate(1120, playerState)
+            local r1 = SpellEvaluator.Evaluate(1120, playerState)
 
             assert.is_near(r0.damageAfterMods * 1.12, r1.damageAfterMods, 0.5)
         end)
@@ -397,8 +397,8 @@ describe("Soul Siphon (1:4)", function()
         it("Shadow Bolt pipeline should be unaffected by Soul Siphon", function()
             playerState.talents["1:4"] = 2
             playerState.afflictionCountOnTarget = 10
-            local r0 = Pipeline.Calculate(686, makePlayerState())
-            local r1 = Pipeline.Calculate(686, playerState)
+            local r0 = SpellEvaluator.Evaluate(686, makePlayerState())
+            local r1 = SpellEvaluator.Evaluate(686, playerState)
 
             assert.is_near(r0.damageAfterMods, r1.damageAfterMods, 0.01)
         end)

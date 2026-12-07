@@ -7,7 +7,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makePaladinState = bootstrap.makePaladinState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 -------------------------------------------------------------------------------
 -- Default Paladin state reference (from bootstrap):
@@ -44,11 +44,11 @@ describe("Paladin Talents", function()
     describe("Healing Light", function()
 
         it("should increase Holy Light healing by 12% at 3/3", function()
-            local baseResult = Pipeline.Calculate(635, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(635, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:5"] = 3
-            local result = Pipeline.Calculate(635, state)
+            local result = SpellEvaluator.Evaluate(635, state)
 
             -- HL base: min=2767.2, max=3017.2
             -- With 3/3: * (1 + 0.12) = 1.12
@@ -57,22 +57,22 @@ describe("Paladin Talents", function()
         end)
 
         it("should increase Flash of Light healing by 12% at 3/3", function()
-            local baseResult = Pipeline.Calculate(19750, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(19750, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:5"] = 3
-            local result = Pipeline.Calculate(19750, state)
+            local result = SpellEvaluator.Evaluate(19750, state)
 
             assert.is_near(baseResult.minDmg * 1.12, result.minDmg, 1)
             assert.is_near(baseResult.maxDmg * 1.12, result.maxDmg, 1)
         end)
 
         it("should not affect Exorcism damage", function()
-            local baseResult = Pipeline.Calculate(879, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(879, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:5"] = 3
-            local result = Pipeline.Calculate(879, state)
+            local result = SpellEvaluator.Evaluate(879, state)
 
             assert.is_near(baseResult.minDmg, result.minDmg, 0.01)
             assert.is_near(baseResult.maxDmg, result.maxDmg, 0.01)
@@ -85,31 +85,31 @@ describe("Paladin Talents", function()
     describe("Sanctified Light", function()
 
         it("should increase Holy Light crit by 6% at 3/3", function()
-            local baseResult = Pipeline.Calculate(635, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(635, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:11"] = 3
-            local result = Pipeline.Calculate(635, state)
+            local result = SpellEvaluator.Evaluate(635, state)
 
             assert.is_near(baseResult.critChance + 0.06, result.critChance, 0.001)
         end)
 
         it("should increase Flash of Light crit by 6% at 3/3", function()
-            local baseResult = Pipeline.Calculate(19750, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(19750, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:11"] = 3
-            local result = Pipeline.Calculate(19750, state)
+            local result = SpellEvaluator.Evaluate(19750, state)
 
             assert.is_near(baseResult.critChance + 0.06, result.critChance, 0.001)
         end)
 
         it("should not affect Exorcism crit", function()
-            local baseResult = Pipeline.Calculate(879, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(879, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:11"] = 3
-            local result = Pipeline.Calculate(879, state)
+            local result = SpellEvaluator.Evaluate(879, state)
 
             assert.is_near(baseResult.critChance, result.critChance, 0.001)
         end)
@@ -121,31 +121,31 @@ describe("Paladin Talents", function()
     describe("Purifying Power", function()
 
         it("should increase Exorcism crit by 20% at 2/2", function()
-            local baseResult = Pipeline.Calculate(879, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(879, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:16"] = 2
-            local result = Pipeline.Calculate(879, state)
+            local result = SpellEvaluator.Evaluate(879, state)
 
             assert.is_near(baseResult.critChance + 0.20, result.critChance, 0.001)
         end)
 
         it("should increase Holy Wrath crit by 20% at 2/2", function()
-            local baseResult = Pipeline.Calculate(2812, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(2812, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:16"] = 2
-            local result = Pipeline.Calculate(2812, state)
+            local result = SpellEvaluator.Evaluate(2812, state)
 
             assert.is_near(baseResult.critChance + 0.20, result.critChance, 0.001)
         end)
 
         it("should not affect Holy Light crit", function()
-            local baseResult = Pipeline.Calculate(635, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(635, makePaladinState())
 
             local state = makePaladinState()
             state.talents["1:16"] = 2
-            local result = Pipeline.Calculate(635, state)
+            local result = SpellEvaluator.Evaluate(635, state)
 
             assert.is_near(baseResult.critChance, result.critChance, 0.001)
         end)
@@ -161,7 +161,7 @@ describe("Paladin Talents", function()
         it("should add 25% of intellect as spell power at 5/5 on Exorcism", function()
             local state = makePaladinState()
             state.talents["1:19"] = 5
-            local r = Pipeline.Calculate(879, state)
+            local r = SpellEvaluator.Evaluate(879, state)
             -- INT = 350, bonus SP = 350 * 0.25 = 87.5
             -- Effective SP = 800 + 87.5 = 887.5
             -- SP bonus = 887.5 * 0.429 = 380.7375
@@ -173,10 +173,10 @@ describe("Paladin Talents", function()
         it("should add 10% of intellect as spell power at 2/5 on Exorcism", function()
             local state = makePaladinState()
             state.talents["1:19"] = 2
-            local r = Pipeline.Calculate(879, state)
+            local r = SpellEvaluator.Evaluate(879, state)
             -- INT = 350, bonus SP = 350 * 0.10 = 35
             -- SP bonus increase = 35 * 0.429 = 15.015
-            local rBase = Pipeline.Calculate(879, makePaladinState())
+            local rBase = SpellEvaluator.Evaluate(879, makePaladinState())
             assert.is_near(rBase.minDmg + 15.015, r.minDmg, 0.5)
             assert.is_near(rBase.maxDmg + 15.015, r.maxDmg, 0.5)
         end)
@@ -184,7 +184,7 @@ describe("Paladin Talents", function()
         it("should also affect Holy Light (heal)", function()
             local state = makePaladinState()
             state.talents["1:19"] = 5
-            local r = Pipeline.Calculate(635, state)
+            local r = SpellEvaluator.Evaluate(635, state)
             -- INT = 350, bonus SP = 350 * 0.25 = 87.5
             -- SP bonus = (800 + 87.5) * 0.714 = 887.5 * 0.714 = 633.675
             -- min = 2196 + 633.675 = 2829.675, max = 2446 + 633.675 = 3079.675
@@ -196,7 +196,7 @@ describe("Paladin Talents", function()
             local state = makePaladinState()
             state.talents["1:19"] = 5
             state.stats.intellect = 500
-            local r = Pipeline.Calculate(879, state)
+            local r = SpellEvaluator.Evaluate(879, state)
             -- INT = 500, bonus SP = 500 * 0.25 = 125
             -- SP bonus = (800 + 125) * 0.429 = 925 * 0.429 = 396.825
             -- min = 626 + 396.825 = 1022.825
@@ -214,21 +214,21 @@ describe("Paladin Talents", function()
     describe("Precision", function()
 
         it("should increase spell hit by 3% at 3/3", function()
-            local baseResult = Pipeline.Calculate(879, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(879, makePaladinState())
 
             local state = makePaladinState()
             state.talents["2:15"] = 3
-            local result = Pipeline.Calculate(879, state)
+            local result = SpellEvaluator.Evaluate(879, state)
 
             assert.is_near(baseResult.hitChance + 0.03, result.hitChance, 0.001)
         end)
 
         it("should increase spell hit by 1% at 1/3", function()
-            local baseResult = Pipeline.Calculate(879, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(879, makePaladinState())
 
             local state = makePaladinState()
             state.talents["2:15"] = 1
-            local result = Pipeline.Calculate(879, state)
+            local result = SpellEvaluator.Evaluate(879, state)
 
             assert.is_near(baseResult.hitChance + 0.01, result.hitChance, 0.001)
         end)
@@ -248,7 +248,7 @@ describe("Paladin Talents", function()
         it("should increase Exorcism damage by 3% at 3/3", function()
             local state = makePaladinState()
             state.talents["3:16"] = 3
-            local r = Pipeline.Calculate(879, state)
+            local r = SpellEvaluator.Evaluate(879, state)
             -- Base: min=969.2, max=1041.2
             -- With 3/3: * (1 + 0.03) = 1.03
             assert.is_near(969.2 * 1.03, r.minDmg, 0.1)
@@ -258,18 +258,18 @@ describe("Paladin Talents", function()
         it("should increase Holy Wrath damage by 3% at 3/3", function()
             local state = makePaladinState()
             state.talents["3:16"] = 3
-            local r = Pipeline.Calculate(2812, state)
+            local r = SpellEvaluator.Evaluate(2812, state)
             -- Base: min=865.8, max=976.8
             assert.is_near(865.8 * 1.03, r.minDmg, 0.1)
             assert.is_near(976.8 * 1.03, r.maxDmg, 0.1)
         end)
 
         it("should not affect Holy Light healing", function()
-            local baseResult = Pipeline.Calculate(635, makePaladinState())
+            local baseResult = SpellEvaluator.Evaluate(635, makePaladinState())
 
             local state = makePaladinState()
             state.talents["3:16"] = 3
-            local result = Pipeline.Calculate(635, state)
+            local result = SpellEvaluator.Evaluate(635, state)
 
             -- Crusade has no isHeal filter, but also no filter at all,
             -- so it applies to everything including heals
@@ -287,7 +287,7 @@ describe("Paladin Talents", function()
 
         -- Holy Power (1:13), Combat Expertise (2:20) and Sanctified Seals (3:21)
         -- were removed from TalentMap (plan 44, Bug A) - they are already counted in
-        -- stats.spellCrit/meleeCrit by StateCollector.
+        -- stats.spellCrit/meleeCrit by PlayerStateReader.
         local expectedKeys = {
             "PALADIN:1:5",   -- Healing Light
             "PALADIN:1:11",  -- Sanctified Light
@@ -324,7 +324,7 @@ describe("Paladin Talents", function()
         it("Sanctified Light should add crit to Holy Light", function()
             local state = makePaladinState()
             state.talents["1:11"] = 3  -- Sanctified Light +6% crit on HL/FoL
-            local r = Pipeline.Calculate(635, state)
+            local r = SpellEvaluator.Evaluate(635, state)
             -- critChance = 0.15 + 0.06 = 0.21
             assert.is_near(0.21, r.critChance, 0.001)
         end)
@@ -333,7 +333,7 @@ describe("Paladin Talents", function()
             local state = makePaladinState()
             state.talents["3:16"] = 3  -- Crusade +3% dmg (additive)
             state.talents["1:19"] = 5  -- Holy Guidance: +87.5 SP
-            local r = Pipeline.Calculate(879, state)
+            local r = SpellEvaluator.Evaluate(879, state)
             -- SP = 800 + 87.5 = 887.5
             -- SP bonus = 887.5 * 0.429 = 380.7375
             -- Raw: min = 626 + 380.7375 = 1006.7375, max = 698 + 380.7375 = 1078.7375
@@ -349,8 +349,8 @@ describe("Paladin Talents", function()
             state.talents["1:5"] = 3   -- Healing Light: +12% HL/FoL healing
             state.talents["1:11"] = 3  -- Sanctified Light: +6% HL/FoL crit
 
-            local rExo = Pipeline.Calculate(879, state)
-            local rExoBase = Pipeline.Calculate(879, makePaladinState())
+            local rExo = SpellEvaluator.Evaluate(879, state)
+            local rExoBase = SpellEvaluator.Evaluate(879, makePaladinState())
 
             -- Exorcism should be unaffected by both talents
             assert.is_near(rExoBase.minDmg, rExo.minDmg, 0.01)
@@ -362,10 +362,10 @@ describe("Paladin Talents", function()
             local state = makePaladinState()
             state.talents["1:16"] = 2  -- Purifying Power: +20% Exorcism/HW crit
 
-            local rHL = Pipeline.Calculate(635, state)
-            local rHLBase = Pipeline.Calculate(635, makePaladinState())
-            local rExo = Pipeline.Calculate(879, state)
-            local rExoBase = Pipeline.Calculate(879, makePaladinState())
+            local rHL = SpellEvaluator.Evaluate(635, state)
+            local rHLBase = SpellEvaluator.Evaluate(635, makePaladinState())
+            local rExo = SpellEvaluator.Evaluate(879, state)
+            local rExoBase = SpellEvaluator.Evaluate(879, makePaladinState())
 
             -- HL should be unaffected
             assert.is_near(rHLBase.critChance, rHL.critChance, 0.001)

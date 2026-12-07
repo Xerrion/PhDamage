@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- StateCollector.lua
+-- PlayerStateReader.lua
 -- Reads WoW APIs to produce a PlayerState snapshot for the engine
 -- This is the bridge between WoW and the pure-Lua engine
 --
@@ -35,8 +35,8 @@ local UnitAttackSpeed = UnitAttackSpeed
 local GetInventoryItemLink = GetInventoryItemLink
 local GetItemInfo = GetItemInfo
 
-local StateCollector = {}
-ns.StateCollector = StateCollector
+local PlayerStateReader = {}
+ns.PlayerStateReader = PlayerStateReader
 
 -- Client-specific spell IDs and rating indices come from the active data profile.
 local profile = ns.GameProfile
@@ -98,7 +98,9 @@ local schoolIndexToConstant = {
     [7] = ns.SCHOOL_ARCANE,
 }
 
-function StateCollector.CollectPlayerState()
+---Read a fresh player/target snapshot for the pure-Lua calculator.
+---@return table snapshot Level, class, stats, talent ranks, auras, and modeled target properties.
+function PlayerStateReader.CollectPlayerState()
     local state = {
         level = UnitLevel("player"),
         class = select(2, UnitClass("player")),  -- English class token
@@ -252,10 +254,10 @@ function StateCollector.CollectPlayerState()
     end
 
     -- Talents
-    StateCollector.CollectTalents(state)
+    PlayerStateReader.CollectTalents(state)
 
     -- Auras
-    StateCollector.CollectAuras(state)
+    PlayerStateReader.CollectAuras(state)
 
     -- Target armor estimation (for physical damage calculations)
     state.targetArmor = EstimateTargetArmor(state)
@@ -277,7 +279,9 @@ function StateCollector.CollectPlayerState()
     return state
 end
 
-function StateCollector.CollectTalents(state)
+---Read talents for the snapshot’s class and store their ranks in snapshot.talents.
+---@param state table Mutable snapshot initialized by CollectPlayerState.
+function PlayerStateReader.CollectTalents(state)
     -- Build reverse lookup from talent name -> TalentMap key for this class.
     -- This makes talent collection immune to index reordering across client
     -- versions (e.g. TBC Anniversary orders by internal talentID, not grid position).
@@ -328,7 +332,9 @@ local function GetWatchedAuras()
     return watchedAurasCache
 end
 
-function StateCollector.CollectAuras(state)
+---Collect relevant active aura stacks into snapshot.auras.player and snapshot.auras.target.
+---@param state table Mutable snapshot initialized by CollectPlayerState.
+function PlayerStateReader.CollectAuras(state)
     local watchedAuras = GetWatchedAuras()
 
     -- Scan player buffs using C_UnitAuras.GetPlayerAuraBySpellID if available
@@ -392,16 +398,18 @@ end
 local cachedState = nil
 local isDirty = true
 
-function StateCollector.Invalidate()
+function PlayerStateReader.Invalidate()
     isDirty = true
 end
 
-function StateCollector.GetCachedState()
+---Return the current snapshot, refreshing it after Invalidate marks it stale.
+---@return table snapshot Shared snapshot; callers should not mutate it.
+function PlayerStateReader.GetCachedState()
     if isDirty or not cachedState then
-        cachedState = StateCollector.CollectPlayerState()
+        cachedState = PlayerStateReader.CollectPlayerState()
         isDirty = false
     end
     return cachedState
 end
 
--- StateCollector is accessible via ns.StateCollector
+-- PlayerStateReader is accessible via ns.PlayerStateReader

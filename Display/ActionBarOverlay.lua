@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- ActionBar.lua
+-- ActionBarOverlay.lua
 -- Overlays expected damage numbers on action bar spell buttons
 --
 -- Supported versions: TBC Anniversary
@@ -7,8 +7,8 @@
 
 local _, ns = ...
 
-local ActionBar = {}
-ns.ActionBar = ActionBar
+local ActionBarOverlay = {}
+ns.ActionBarOverlay = ActionBarOverlay
 
 -------------------------------------------------------------------------------
 -- Cached WoW globals
@@ -32,9 +32,9 @@ local initialized = false       -- guard to prevent duplicate initialization
 local FormatNumber = function(n)
     local cfg = ns.Addon and ns.Addon.db and ns.Addon.db.profile and ns.Addon.db.profile.overlay
     if cfg and cfg.abbreviateNumbers == false then
-        return ns.Format.FormatNumberFull(n)
+        return ns.ResultFormatting.FormatNumberFull(n)
     end
-    return ns.Format.FormatNumber(n)
+    return ns.ResultFormatting.FormatNumber(n)
 end
 
 -------------------------------------------------------------------------------
@@ -75,7 +75,7 @@ local function ResolveSpellID(button)
         return nil
     end
 
-    return ns.SpellResolver.Resolve(spellID)
+    return ns.SpellRankLookup.ResolveSpellID(spellID)
 end
 
 -------------------------------------------------------------------------------
@@ -111,11 +111,11 @@ local function GetOrCreateOverlay(button)
 end
 
 -------------------------------------------------------------------------------
--- ActionBar.ApplySettings()
+-- ActionBarOverlay.ApplySettings()
 -- Re-applies font/position settings to all existing overlays and forces a
 -- full refresh so the displayed values are re-rendered immediately.
 -------------------------------------------------------------------------------
-function ActionBar.ApplySettings()
+function ActionBarOverlay.ApplySettings()
     for _, button in ipairs(allButtons) do
         if button.phDamageText then
             ApplyOverlayAppearance(button.phDamageText, button)
@@ -123,7 +123,7 @@ function ActionBar.ApplySettings()
     end
     wipe(resultCache)
     for _, button in ipairs(allButtons) do
-        ActionBar.UpdateButton(button)
+        ActionBarOverlay.UpdateButton(button)
     end
 end
 
@@ -137,7 +137,7 @@ local function CalculateForSpell(baseSpellID, playerState)
         return cached  -- may be false if spell had no result
     end
 
-    local result = ns.Engine.Pipeline.Calculate(baseSpellID, playerState)
+    local result = ns.Calculation.SpellEvaluator.Evaluate(baseSpellID, playerState)
     resultCache[baseSpellID] = result or false
     return result or nil
 end
@@ -159,11 +159,9 @@ local function GetDisplayValue(result)
     return result.expectedDamageWithMiss or result.expectedDamage
 end
 
--------------------------------------------------------------------------------
--- ActionBar.UpdateButton(button)
--- Computes and displays the expected damage for a single action button.
--------------------------------------------------------------------------------
-function ActionBar.UpdateButton(button)
+---Refresh or clear the expected-value overlay on one tracked button.
+---@param button table WoW action-button frame with an action slot or an action attribute.
+function ActionBarOverlay.UpdateButton(button)
     local overlay = button.phDamageText
     local baseSpellID = ResolveSpellID(button)
 
@@ -178,7 +176,7 @@ function ActionBar.UpdateButton(button)
         return
     end
 
-    local playerState = ns.StateCollector.GetCachedState()
+    local playerState = ns.PlayerStateReader.GetCachedState()
     if not playerState then
         if overlay then
             if overlay.phdLastText then
@@ -214,13 +212,13 @@ function ActionBar.UpdateButton(button)
 end
 
 -------------------------------------------------------------------------------
--- ActionBar.Refresh()
+-- ActionBarOverlay.Refresh()
 -- Updates all tracked buttons. Clears the per-refresh cache first.
 -------------------------------------------------------------------------------
-function ActionBar.Refresh()
+function ActionBarOverlay.Refresh()
     wipe(resultCache)
     for _, button in ipairs(allButtons) do
-        ActionBar.UpdateButton(button)
+        ActionBarOverlay.UpdateButton(button)
     end
 end
 
@@ -294,7 +292,7 @@ end
 -------------------------------------------------------------------------------
 local function OnActionBarSlotChanged(_event, slot)
     if not slot or slot == 0 then
-        ActionBar.Refresh()
+        ActionBarOverlay.Refresh()
         return
     end
 
@@ -304,7 +302,7 @@ local function OnActionBarSlotChanged(_event, slot)
             btnSlot = button:GetAttribute("action")
         end
         if btnSlot and btnSlot == slot then
-            ActionBar.UpdateButton(button)
+            ActionBarOverlay.UpdateButton(button)
         end
     end
 end
@@ -314,7 +312,7 @@ end
 -- Handles events that require a full refresh of all buttons.
 -------------------------------------------------------------------------------
 local function OnFullRefresh()
-    ActionBar.Refresh()
+    ActionBarOverlay.Refresh()
 end
 
 -------------------------------------------------------------------------------
@@ -323,14 +321,14 @@ end
 -------------------------------------------------------------------------------
 local function OnStateChanged()
     wipe(resultCache)
-    ActionBar.Refresh()
+    ActionBarOverlay.Refresh()
 end
 
 -------------------------------------------------------------------------------
--- ActionBar.Initialize()
+-- ActionBarOverlay.Initialize()
 -- Called after PLAYER_ENTERING_WORLD to discover buttons and register events.
 -------------------------------------------------------------------------------
-function ActionBar.Initialize()
+function ActionBarOverlay.Initialize()
     if initialized then
         return
     end
@@ -343,13 +341,13 @@ function ActionBar.Initialize()
     initialized = true
 
     DiscoverButtons()
-    ActionBar.Refresh()
+    ActionBarOverlay.Refresh()
 
     -- Hook ActionButton_Update to refresh overlays when individual buttons change
     if ActionButton_Update then
         hooksecurefunc("ActionButton_Update", function(button)
             if button.phDamageText then
-                ActionBar.UpdateButton(button)
+                ActionBarOverlay.UpdateButton(button)
             end
         end)
     end
@@ -358,7 +356,7 @@ function ActionBar.Initialize()
     if ActionBarButtonEventsFrame and ActionBarButtonEventsFrame.RegisterFrame then
         hooksecurefunc(ActionBarButtonEventsFrame, "RegisterFrame", function(self, button)
             RegisterButton(button)
-            ActionBar.UpdateButton(button)
+            ActionBarOverlay.UpdateButton(button)
         end)
     end
 

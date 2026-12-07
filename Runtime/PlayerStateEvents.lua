@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- Events.lua
+-- PlayerStateEvents.lua
 -- WoW event registration and state invalidation triggers
 --
 -- Supported versions: TBC Anniversary
@@ -7,8 +7,8 @@
 
 local ADDON_NAME, ns = ...
 
-local Events = {}
-ns.Events = Events
+local PlayerStateEvents = {}
+ns.PlayerStateEvents = PlayerStateEvents
 
 -- Cache WoW API
 local C_Timer = C_Timer
@@ -16,7 +16,7 @@ local C_Timer = C_Timer
 -- Guard to skip redundant ActionBar.Initialize() calls after the first success
 local actionBarInitialized = false
 
--- Events that should trigger a full state rebuild
+-- PlayerStateEvents that should trigger a full state rebuild
 local STATE_EVENTS = {
     "PLAYER_ENTERING_WORLD",
     "UNIT_AURA",
@@ -35,18 +35,18 @@ local function GetAddon()
     return ns.Addon
 end
 
-function Events.RegisterAll()
+function PlayerStateEvents.RegisterAll()
     local addon = GetAddon()
     if not addon then return end
 
     for _, event in ipairs(STATE_EVENTS) do
         pcall(function()
-            addon:RegisterEvent(event, Events.OnStateEvent)
+            addon:RegisterEvent(event, PlayerStateEvents.OnStateEvent)
         end)
     end
 end
 
-function Events.UnregisterAll()
+function PlayerStateEvents.UnregisterAll()
     local addon = GetAddon()
     if not addon then return end
 
@@ -67,21 +67,24 @@ local function FlushStateChange()
     end
 end
 
-function Events.OnStateEvent(event, arg1)
+---Invalidate the snapshot and schedule one coalesced refresh for relevant game events.
+---@param event string WoW event name sent by AceEvent.
+---@param unitToken? string Unit token for unit-scoped events; ignored for other events.
+function PlayerStateEvents.OnStateEvent(event, unitToken)
     -- UNIT_AURA and UNIT_STATS fire for all units; care about player and target
-    if (event == "UNIT_AURA" or event == "UNIT_STATS") and arg1 ~= "player" and arg1 ~= "target" then
+    if (event == "UNIT_AURA" or event == "UNIT_STATS") and unitToken ~= "player" and unitToken ~= "target" then
         return
     end
 
     -- Invalidate cached state (cheap: just sets dirty flag)
-    if ns.StateCollector then
-        ns.StateCollector.Invalidate()
+    if ns.PlayerStateReader then
+        ns.PlayerStateReader.Invalidate()
     end
 
     -- Initialize ActionBar on first PLAYER_ENTERING_WORLD (buttons must exist)
     if event == "PLAYER_ENTERING_WORLD" and not actionBarInitialized then
-        if ns.ActionBar and ns.ActionBar.Initialize then
-            ns.ActionBar.Initialize()
+        if ns.ActionBarOverlay and ns.ActionBarOverlay.Initialize then
+            ns.ActionBarOverlay.Initialize()
             actionBarInitialized = true
         end
     end

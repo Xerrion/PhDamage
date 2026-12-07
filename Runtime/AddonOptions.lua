@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- Options.lua
+-- AddonOptions.lua
 -- AceConfig-3.0 options panel bound to db.profile.overlay
 --
 -- Supported versions: TBC Anniversary
@@ -18,8 +18,8 @@ local pairs = pairs
 -------------------------------------------------------------------------------
 -- Module
 -------------------------------------------------------------------------------
-local Options = {}
-ns.Options = Options
+local AddonOptions = {}
+ns.AddonOptions = AddonOptions
 
 -------------------------------------------------------------------------------
 -- Anchor choice list (also drives the dropdown values)
@@ -51,8 +51,8 @@ local function GetOverlay()
 end
 
 local function ApplyOverlay()
-    if ns.ActionBar and ns.ActionBar.ApplySettings then
-        ns.ActionBar.ApplySettings()
+    if ns.ActionBarOverlay and ns.ActionBarOverlay.ApplySettings then
+        ns.ActionBarOverlay.ApplySettings()
     end
 end
 
@@ -61,8 +61,8 @@ local function GetTooltip()
 end
 
 local function ApplyTooltip()
-    if ns.Tooltip and ns.Tooltip.ApplySettings then
-        ns.Tooltip.ApplySettings()
+    if ns.SpellTooltip and ns.SpellTooltip.ApplySettings then
+        ns.SpellTooltip.ApplySettings()
     end
 end
 
@@ -90,7 +90,7 @@ end
 -------------------------------------------------------------------------------
 -- BuildOptionsTable() - returns the AceConfig schema
 -------------------------------------------------------------------------------
-function Options:BuildOptionsTable()
+function AddonOptions:BuildOptionsTable()
     return {
         type = "group",
         name = "PhDamage",
@@ -226,7 +226,7 @@ end
 -------------------------------------------------------------------------------
 -- Register() - wires the options table into AceConfig and Blizzard panels
 -------------------------------------------------------------------------------
-function Options:Register()
+function AddonOptions:Register()
     local AceConfig = LibStub("AceConfig-3.0", true)
     local AceConfigDialog = LibStub("AceConfigDialog-3.0", true)
     if not AceConfig or not AceConfigDialog then return end
@@ -238,7 +238,7 @@ end
 -------------------------------------------------------------------------------
 -- Open() - opens the Blizzard interface options to the PhDamage panel
 -------------------------------------------------------------------------------
-function Options:Open()
+function AddonOptions:Open()
     local frame = self.blizFrame
     if not frame then return end
 

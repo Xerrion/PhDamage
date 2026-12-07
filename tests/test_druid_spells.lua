@@ -15,7 +15,7 @@ local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeDruidState = bootstrap.makeDruidState
 
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Druid Spells", function()
 
@@ -35,7 +35,7 @@ describe("Druid Spells", function()
 
         it("calculates R10 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5176, state)
+            local result = SpellEvaluator.Evaluate(5176, state)
             assert.is_not_nil(result)
             assert.equals("Wrath", result.spellName)
             assert.is_near(839.80, result.minDmg, 0.01)
@@ -44,7 +44,7 @@ describe("Druid Spells", function()
 
         it("has correct cast time and spell type", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5176, state)
+            local result = SpellEvaluator.Evaluate(5176, state)
             assert.is_near(2.0, result.castTime, 0.01)
             assert.equals("direct", result.spellType)
         end)
@@ -55,7 +55,7 @@ describe("Druid Spells", function()
             -- SP bonus: 1200 * 0.571 = 685.2
             -- min = 383 + 685.2 = 1068.2
             -- max = 432 + 685.2 = 1117.2
-            local result = Pipeline.Calculate(5176, state)
+            local result = SpellEvaluator.Evaluate(5176, state)
             assert.is_near(1068.20, result.minDmg, 0.01)
             assert.is_near(1117.20, result.maxDmg, 0.01)
         end)
@@ -73,7 +73,7 @@ describe("Druid Spells", function()
 
         it("calculates R8 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(2912, state)
+            local result = SpellEvaluator.Evaluate(2912, state)
             assert.is_not_nil(result)
             assert.equals("Starfire", result.spellName)
             assert.is_near(1425.00, result.minDmg, 0.01)
@@ -82,7 +82,7 @@ describe("Druid Spells", function()
 
         it("has correct cast time", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(2912, state)
+            local result = SpellEvaluator.Evaluate(2912, state)
             assert.is_near(3.5, result.castTime, 0.01)
         end)
 
@@ -92,7 +92,7 @@ describe("Druid Spells", function()
             -- SP bonus: 1200 * 1.0 = 1200
             -- min = 625 + 1200 = 1825
             -- max = 735 + 1200 = 1935
-            local result = Pipeline.Calculate(2912, state)
+            local result = SpellEvaluator.Evaluate(2912, state)
             assert.is_near(1825.00, result.minDmg, 0.01)
             assert.is_near(1935.00, result.maxDmg, 0.01)
         end)
@@ -114,7 +114,7 @@ describe("Druid Spells", function()
 
         it("calculates R12 direct and DoT damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(8921, state)
+            local result = SpellEvaluator.Evaluate(8921, state)
             assert.is_not_nil(result)
             assert.equals("Moonfire", result.spellName)
             assert.equals("hybrid", result.spellType)
@@ -127,14 +127,14 @@ describe("Druid Spells", function()
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(8921, state)
+            local result = SpellEvaluator.Evaluate(8921, state)
             assert.equals(4, result.numTicks)
             assert.equals(12, result.duration)
         end)
 
         it("has both direct and DoT portions", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(8921, state)
+            local result = SpellEvaluator.Evaluate(8921, state)
             assert.is_true(result.isDot)
             assert.is_not_nil(result.directDamage)
             assert.is_not_nil(result.dotDamage)
@@ -158,7 +158,7 @@ describe("Druid Spells", function()
 
         it("calculates R6 total DoT damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5570, state)
+            local result = SpellEvaluator.Evaluate(5570, state)
             assert.is_not_nil(result)
             assert.equals("Insect Swarm", result.spellName)
             assert.is_near(1401.60, result.totalDmg, 0.01)
@@ -166,13 +166,13 @@ describe("Druid Spells", function()
 
         it("has correct tick damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5570, state)
+            local result = SpellEvaluator.Evaluate(5570, state)
             assert.is_near(233.60, result.tickDmg, 0.01)
         end)
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5570, state)
+            local result = SpellEvaluator.Evaluate(5570, state)
             assert.equals(6, result.numTicks)
             assert.equals(12, result.duration)
         end)
@@ -193,7 +193,7 @@ describe("Druid Spells", function()
 
         it("calculates R4 total channeled damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(16914, state)
+            local result = SpellEvaluator.Evaluate(16914, state)
             assert.is_not_nil(result)
             assert.equals("Hurricane", result.spellName)
             -- R4: totalDmg 734 + Nature SP 800 * 1.07 = 1590
@@ -202,14 +202,14 @@ describe("Druid Spells", function()
 
         it("has correct tick damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(16914, state)
+            local result = SpellEvaluator.Evaluate(16914, state)
             -- 1590 / 10 ticks = 159.00
             assert.is_near(159.00, result.tickDmg, 0.01)
         end)
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(16914, state)
+            local result = SpellEvaluator.Evaluate(16914, state)
             assert.equals(10, result.numTicks)
             assert.equals(10, result.duration)
         end)
@@ -229,7 +229,7 @@ describe("Druid Spells", function()
 
         it("calculates R7 total DoT damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(339, state)
+            local result = SpellEvaluator.Evaluate(339, state)
             assert.is_not_nil(result)
             assert.equals("Entangling Roots", result.spellName)
             assert.is_near(431.00, result.totalDmg, 0.01)
@@ -237,14 +237,14 @@ describe("Druid Spells", function()
 
         it("has correct tick damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(339, state)
+            local result = SpellEvaluator.Evaluate(339, state)
             -- 431 / 10 = 43.1
             assert.is_near(43.10, result.tickDmg, 0.01)
         end)
 
         it("has correct cast time", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(339, state)
+            local result = SpellEvaluator.Evaluate(339, state)
             assert.is_near(1.5, result.castTime, 0.01)
         end)
     end)
@@ -265,7 +265,7 @@ describe("Druid Spells", function()
 
         it("calculates R6 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(1082, state)
+            local result = SpellEvaluator.Evaluate(1082, state)
             assert.is_not_nil(result)
             assert.equals("Claw", result.spellName)
             assert.is_near(357.86, result.minDmg, 0.01)
@@ -278,7 +278,7 @@ describe("Druid Spells", function()
             -- AP norm = 3000 / 14 * 1.0 = 214.286
             -- min = (100 + 214.286 + 115) * 1.0 = 429.286
             -- max = (150 + 214.286 + 115) * 1.0 = 479.286
-            local result = Pipeline.Calculate(1082, state)
+            local result = SpellEvaluator.Evaluate(1082, state)
             assert.is_near(429.29, result.minDmg, 0.01)
             assert.is_near(479.29, result.maxDmg, 0.01)
         end)
@@ -294,7 +294,7 @@ describe("Druid Spells", function()
 
         it("calculates R7 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5221, state)
+            local result = SpellEvaluator.Evaluate(5221, state)
             assert.is_not_nil(result)
             assert.equals("Shred", result.spellName)
             assert.is_near(1003.18, result.minDmg, 0.01)
@@ -303,7 +303,7 @@ describe("Druid Spells", function()
 
         it("applies 2.25x weapon multiplier", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5221, state)
+            local result = SpellEvaluator.Evaluate(5221, state)
             -- Verify via min: (100 + 142.857 + 203) * 2.25 = 1003.179
             assert.is_near(1003.18, result.minDmg, 0.01)
         end)
@@ -314,7 +314,7 @@ describe("Druid Spells", function()
             -- AP norm = 3000 / 14 * 1.0 = 214.286
             -- min = (100 + 214.286 + 203) * 2.25 = 517.286 * 2.25 = 1163.893
             -- max = (150 + 214.286 + 203) * 2.25 = 567.286 * 2.25 = 1276.393
-            local result = Pipeline.Calculate(5221, state)
+            local result = SpellEvaluator.Evaluate(5221, state)
             assert.is_near(1163.89, result.minDmg, 0.01)
             assert.is_near(1276.39, result.maxDmg, 0.01)
         end)
@@ -330,7 +330,7 @@ describe("Druid Spells", function()
 
         it("calculates R3 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33876, state)
+            local result = SpellEvaluator.Evaluate(33876, state)
             assert.is_not_nil(result)
             assert.equals("Mangle (Cat)", result.spellName)
             assert.is_near(692.57, result.minDmg, 0.01)
@@ -339,7 +339,7 @@ describe("Druid Spells", function()
 
         it("applies 1.6x weapon multiplier", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33876, state)
+            local result = SpellEvaluator.Evaluate(33876, state)
             -- min before mult = 100 + 142.857 + 190 = 432.857
             -- * 1.6 = 692.571
             assert.is_near(692.57, result.minDmg, 0.01)
@@ -355,7 +355,7 @@ describe("Druid Spells", function()
     -- Direct: avg(78, 78) = 78, SP bonus: 2000 * 0.01 = 20 → 98
     -- DoT: 150 + 2000 * 0.06 = 150 + 120 = 270, per tick = 270 / 3 = 90
     --
-    -- After CritCalc.BuildHybridResult (Physical, targetArmor=0):
+    -- After ExpectedSpellResult.BuildHybridResult (Physical, targetArmor=0):
     --   directMin = directMax = 78 + 20 = 98
     --   dotTotalDmg = 270 (before hit)
     ---------------------------------------------------------------------------
@@ -363,7 +363,7 @@ describe("Druid Spells", function()
 
         it("calculates R5 direct and DoT damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(1822, state)
+            local result = SpellEvaluator.Evaluate(1822, state)
             assert.is_not_nil(result)
             assert.equals("Rake", result.spellName)
             assert.equals("hybrid", result.spellType)
@@ -376,7 +376,7 @@ describe("Druid Spells", function()
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(1822, state)
+            local result = SpellEvaluator.Evaluate(1822, state)
             assert.equals(3, result.numTicks)
             assert.equals(9, result.duration)
         end)
@@ -386,7 +386,7 @@ describe("Druid Spells", function()
             state.stats.attackPower = 3000
             -- Direct: 78 + 3000 * 0.01 = 78 + 30 = 108
             -- DoT: 150 + 3000 * 0.06 = 150 + 180 = 330
-            local result = Pipeline.Calculate(1822, state)
+            local result = SpellEvaluator.Evaluate(1822, state)
             assert.is_near(108.00, result.directMin, 0.01)
             assert.is_near(108.00, result.directMax, 0.01)
             assert.is_near(330.00, result.dotTotalDmg, 0.01)
@@ -405,7 +405,7 @@ describe("Druid Spells", function()
 
         it("calculates R6 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(22568, state)
+            local result = SpellEvaluator.Evaluate(22568, state)
             assert.is_not_nil(result)
             assert.equals("Ferocious Bite", result.spellName)
             assert.is_near(559.00, result.minDmg, 0.01)
@@ -418,7 +418,7 @@ describe("Druid Spells", function()
             -- AP bonus: 3000 * 0.15 = 450
             -- min = 259 + 450 = 709
             -- max = 371 + 450 = 821
-            local result = Pipeline.Calculate(22568, state)
+            local result = SpellEvaluator.Evaluate(22568, state)
             assert.is_near(709.00, result.minDmg, 0.01)
             assert.is_near(821.00, result.maxDmg, 0.01)
         end)
@@ -440,7 +440,7 @@ describe("Druid Spells", function()
 
         it("calculates R7 total DoT damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(1079, state)
+            local result = SpellEvaluator.Evaluate(1079, state)
             assert.is_not_nil(result)
             assert.equals("Rip", result.spellName)
             assert.is_near(1518.00, result.totalDmg, 0.01)
@@ -448,14 +448,14 @@ describe("Druid Spells", function()
 
         it("has correct tick damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(1079, state)
+            local result = SpellEvaluator.Evaluate(1079, state)
             -- 1518 / 6 = 253
             assert.is_near(253.00, result.tickDmg, 0.01)
         end)
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(1079, state)
+            local result = SpellEvaluator.Evaluate(1079, state)
             assert.equals(6, result.numTicks)
             assert.equals(12, result.duration)
         end)
@@ -465,13 +465,13 @@ describe("Druid Spells", function()
             state.stats.attackPower = 3000
             -- AP bonus: 3000 * 0.24 = 720
             -- Total: 1038 + 720 = 1758
-            local result = Pipeline.Calculate(1079, state)
+            local result = SpellEvaluator.Evaluate(1079, state)
             assert.is_near(1758.00, result.totalDmg, 0.01)
         end)
 
         it("cannot crit", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(1079, state)
+            local result = SpellEvaluator.Evaluate(1079, state)
             assert.equals(0, result.critChance)
         end)
     end)
@@ -492,7 +492,7 @@ describe("Druid Spells", function()
 
         it("calculates R8 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(6807, state)
+            local result = SpellEvaluator.Evaluate(6807, state)
             assert.is_not_nil(result)
             assert.equals("Maul", result.spellName)
             assert.is_near(633.14, result.minDmg, 0.01)
@@ -505,7 +505,7 @@ describe("Druid Spells", function()
             -- AP norm = 3000 / 14 * 2.5 = 535.714
             -- min = (100 + 535.714 + 176) * 1.0 = 811.714
             -- max = (150 + 535.714 + 176) * 1.0 = 861.714
-            local result = Pipeline.Calculate(6807, state)
+            local result = SpellEvaluator.Evaluate(6807, state)
             assert.is_near(811.71, result.minDmg, 0.01)
             assert.is_near(861.71, result.maxDmg, 0.01)
         end)
@@ -522,7 +522,7 @@ describe("Druid Spells", function()
 
         it("calculates R6 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(779, state)
+            local result = SpellEvaluator.Evaluate(779, state)
             assert.is_not_nil(result)
             assert.equals("Swipe", result.spellName)
             assert.is_near(248.00, result.minDmg, 0.01)
@@ -534,7 +534,7 @@ describe("Druid Spells", function()
             state.stats.attackPower = 3000
             -- AP bonus: 3000 * 0.07 = 210
             -- total = 108 + 210 = 318
-            local result = Pipeline.Calculate(779, state)
+            local result = SpellEvaluator.Evaluate(779, state)
             assert.is_near(318.00, result.minDmg, 0.01)
             assert.is_near(318.00, result.maxDmg, 0.01)
         end)
@@ -543,7 +543,7 @@ describe("Druid Spells", function()
             local state = makeDruidState()
             state.stats.mainHandWeaponDmgMin = 500
             state.stats.mainHandWeaponDmgMax = 700
-            local result = Pipeline.Calculate(779, state)
+            local result = SpellEvaluator.Evaluate(779, state)
             -- AP coefficient only, no weapon scaling
             assert.is_near(248.00, result.minDmg, 0.01)
             assert.is_near(248.00, result.maxDmg, 0.01)
@@ -560,7 +560,7 @@ describe("Druid Spells", function()
 
         it("calculates R3 base damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33878, state)
+            local result = SpellEvaluator.Evaluate(33878, state)
             assert.is_not_nil(result)
             assert.equals("Mangle (Bear)", result.spellName)
             assert.is_near(754.56, result.minDmg, 0.01)
@@ -569,7 +569,7 @@ describe("Druid Spells", function()
 
         it("applies 1.15x weapon multiplier", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33878, state)
+            local result = SpellEvaluator.Evaluate(33878, state)
             -- min before mult = 100 + 357.143 + 199 = 656.143
             -- * 1.15 = 754.564
             assert.is_near(754.56, result.minDmg, 0.01)
@@ -581,7 +581,7 @@ describe("Druid Spells", function()
             -- AP norm = 3000 / 14 * 2.5 = 535.714
             -- min = (100 + 535.714 + 199) * 1.15 = 834.714 * 1.15 = 959.921
             -- max = (150 + 535.714 + 199) * 1.15 = 884.714 * 1.15 = 1017.421
-            local result = Pipeline.Calculate(33878, state)
+            local result = SpellEvaluator.Evaluate(33878, state)
             assert.is_near(959.92, result.minDmg, 0.01)
             assert.is_near(1017.42, result.maxDmg, 0.01)
         end)
@@ -596,7 +596,7 @@ describe("Druid Spells", function()
     -- Direct: avg(31, 31) = 31, AP bonus: 2000 * 0.01 = 20 → 51
     -- DoT: 310 + 2000 * 0.01 = 310 + 20 = 330, per tick = 330 / 5 = 66
     --
-    -- After CritCalc.BuildHybridResult:
+    -- After ExpectedSpellResult.BuildHybridResult:
     --   directMin = directMax = 31 + 20 = 51
     --   dotTotalDmg = 330
     ---------------------------------------------------------------------------
@@ -604,7 +604,7 @@ describe("Druid Spells", function()
 
         it("calculates R1 direct and DoT damage", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33745, state)
+            local result = SpellEvaluator.Evaluate(33745, state)
             assert.is_not_nil(result)
             assert.equals("Lacerate", result.spellName)
             assert.equals("hybrid", result.spellType)
@@ -617,7 +617,7 @@ describe("Druid Spells", function()
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33745, state)
+            local result = SpellEvaluator.Evaluate(33745, state)
             assert.equals(5, result.numTicks)
             assert.equals(15, result.duration)
         end)
@@ -627,7 +627,7 @@ describe("Druid Spells", function()
             state.stats.attackPower = 3000
             -- Direct: 31 + 3000 * 0.01 = 31 + 30 = 61
             -- DoT: 310 + 3000 * 0.01 = 310 + 30 = 340
-            local result = Pipeline.Calculate(33745, state)
+            local result = SpellEvaluator.Evaluate(33745, state)
             assert.is_near(61.00, result.directMin, 0.01)
             assert.is_near(61.00, result.directMax, 0.01)
             assert.is_near(340.00, result.dotTotalDmg, 0.01)
@@ -651,7 +651,7 @@ describe("Druid Spells", function()
 
         it("calculates R13 base healing", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5185, state)
+            local result = SpellEvaluator.Evaluate(5185, state)
             assert.is_not_nil(result)
             assert.equals("Healing Touch", result.spellName)
             assert.is_near(4029.00, result.minDmg, 0.01)
@@ -660,7 +660,7 @@ describe("Druid Spells", function()
 
         it("has correct cast time", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(5185, state)
+            local result = SpellEvaluator.Evaluate(5185, state)
             assert.is_near(3.5, result.castTime, 0.01)
         end)
 
@@ -670,7 +670,7 @@ describe("Druid Spells", function()
             -- SP bonus: 1200 * 1.0 = 1200
             -- min = 3229 + 1200 = 4429
             -- max = 3811 + 1200 = 5011
-            local result = Pipeline.Calculate(5185, state)
+            local result = SpellEvaluator.Evaluate(5185, state)
             assert.is_near(4429.00, result.minDmg, 0.01)
             assert.is_near(5011.00, result.maxDmg, 0.01)
         end)
@@ -690,7 +690,7 @@ describe("Druid Spells", function()
 
         it("calculates R13 total HoT healing", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(774, state)
+            local result = SpellEvaluator.Evaluate(774, state)
             assert.is_not_nil(result)
             assert.equals("Rejuvenation", result.spellName)
             assert.is_near(1832.00, result.totalDmg, 0.01)
@@ -698,14 +698,14 @@ describe("Druid Spells", function()
 
         it("has correct tick healing", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(774, state)
+            local result = SpellEvaluator.Evaluate(774, state)
             -- 1832 / 4 = 458
             assert.is_near(458.00, result.tickDmg, 0.01)
         end)
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(774, state)
+            local result = SpellEvaluator.Evaluate(774, state)
             assert.equals(4, result.numTicks)
             assert.equals(12, result.duration)
         end)
@@ -717,7 +717,7 @@ describe("Druid Spells", function()
     -- Direct: avg(1253, 1394) = 1323.5, SP: 800 * 0.286 = 228.8 → 1552.3
     -- HoT: 1274 + 800 * 0.70 = 1274 + 560 = 1834, per tick = 1834 / 7 = 262
     --
-    -- After CritCalc.BuildHybridResult:
+    -- After ExpectedSpellResult.BuildHybridResult:
     --   directMin = 1253 + 228.8 = 1481.8
     --   directMax = 1394 + 228.8 = 1622.8
     --   dotTotalDmg = 1834
@@ -726,7 +726,7 @@ describe("Druid Spells", function()
 
         it("calculates R10 direct and HoT healing", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(8936, state)
+            local result = SpellEvaluator.Evaluate(8936, state)
             assert.is_not_nil(result)
             assert.equals("Regrowth", result.spellName)
             assert.equals("hybrid", result.spellType)
@@ -739,14 +739,14 @@ describe("Druid Spells", function()
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(8936, state)
+            local result = SpellEvaluator.Evaluate(8936, state)
             assert.equals(7, result.numTicks)
             assert.equals(21, result.duration)
         end)
 
         it("has correct cast time", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(8936, state)
+            local result = SpellEvaluator.Evaluate(8936, state)
             assert.is_near(2.0, result.castTime, 0.01)
         end)
     end)
@@ -758,7 +758,7 @@ describe("Druid Spells", function()
     -- HoT: 539 + 800 * 0.5194 = 539 + 415.52 = 954.52
     -- per tick = 954.52 / 7 = 136.36
     --
-    -- After CritCalc.BuildHybridResult:
+    -- After ExpectedSpellResult.BuildHybridResult:
     --   directMin = directMax = 600 + 274.56 = 874.56
     --   dotTotalDmg = 954.52
     ---------------------------------------------------------------------------
@@ -766,7 +766,7 @@ describe("Druid Spells", function()
 
         it("calculates R1 bloom and HoT healing", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33763, state)
+            local result = SpellEvaluator.Evaluate(33763, state)
             assert.is_not_nil(result)
             assert.equals("Lifebloom", result.spellName)
             assert.equals("hybrid", result.spellType)
@@ -779,7 +779,7 @@ describe("Druid Spells", function()
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(33763, state)
+            local result = SpellEvaluator.Evaluate(33763, state)
             assert.equals(7, result.numTicks)
             assert.equals(7, result.duration)
         end)
@@ -789,7 +789,7 @@ describe("Druid Spells", function()
             state.stats.spellPower[ns.SCHOOL_NATURE] = 1200
             -- Bloom: 600 + 1200 * 0.3432 = 600 + 411.84 = 1011.84
             -- HoT: 539 + 1200 * 0.5194 = 539 + 623.28 = 1162.28
-            local result = Pipeline.Calculate(33763, state)
+            local result = SpellEvaluator.Evaluate(33763, state)
             assert.is_near(1011.84, result.directMin, 0.01)
             assert.is_near(1011.84, result.directMax, 0.01)
             assert.is_near(1162.28, result.dotTotalDmg, 0.01)
@@ -810,7 +810,7 @@ describe("Druid Spells", function()
 
         it("calculates R5 total channeled healing", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(740, state)
+            local result = SpellEvaluator.Evaluate(740, state)
             assert.is_not_nil(result)
             assert.equals("Tranquility", result.spellName)
             assert.is_near(2433.20, result.totalDmg, 0.01)
@@ -818,14 +818,14 @@ describe("Druid Spells", function()
 
         it("has correct tick healing", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(740, state)
+            local result = SpellEvaluator.Evaluate(740, state)
             -- 2433.2 / 4 = 608.3
             assert.is_near(608.30, result.tickDmg, 0.01)
         end)
 
         it("has correct tick count and duration", function()
             local state = makeDruidState()
-            local result = Pipeline.Calculate(740, state)
+            local result = SpellEvaluator.Evaluate(740, state)
             assert.equals(4, result.numTicks)
             assert.equals(8, result.duration)
         end)

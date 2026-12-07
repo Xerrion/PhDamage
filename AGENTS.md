@@ -10,18 +10,18 @@ PhDamage uses a strict 4-layer architecture:
 
 | Layer | Directory | Rule |
 |-------|-----------|------|
-| Shell | `Core/` | Only layer that calls WoW APIs |
-| Engine | `Engine/` | **Pure Lua only** - zero WoW API calls, zero WoW globals |
-| Data | `Data/` | Declarative tables only - no functions, no WoW API calls |
-| Presentation | `Presentation/` | May call WoW APIs for display (chat output, tooltips) |
+| Runtime | `Runtime/` | Reads live combat data and manages the addon lifecycle |
+| Engine | `Calculation/` | **Pure Lua only** - zero WoW API calls, zero WoW globals |
+| Data | `ClientProfiles/` | Declarative tables only - no functions, no WoW API calls |
+| Presentation | `Display/` | May call WoW APIs for display (chat output, tooltips) |
 
-### Engine Purity Rule
+### Calculation Purity Rule
 
-Files in `Engine/` must NEVER reference WoW API functions (GetSpellBonusDamage, UnitLevel, CreateFrame, etc.) or WoW global variables (DEFAULT_CHAT_FRAME, Enum, etc.). They receive plain Lua tables and return plain Lua tables. This makes the engine testable outside of WoW.
+Files in `Calculation/` must NEVER reference WoW API functions (GetSpellBonusDamage, UnitLevel, CreateFrame, etc.) or WoW global variables (DEFAULT_CHAT_FRAME, Enum, etc.). They receive plain Lua tables and return plain Lua tables. This makes the engine testable outside of WoW.
 
-### Data Layer Rule
+### Client Profile Rule
 
-Files in `Data/` contain only declarative table definitions. No computation logic, no functions as values, no WoW API calls. All modifier effects use descriptor tables (type + value + filter), never callback functions.
+Files in `ClientProfiles/` contain only declarative table definitions. No computation logic, no functions as values, no WoW API calls. All modifier effects use descriptor tables (type + value + filter), never callback functions.
 
 ---
 
@@ -32,19 +32,19 @@ All files share the addon namespace via `local ADDON_NAME, ns = ...`
 Sub-namespaces:
 - `ns.Addon` - The AceAddon object
 - `ns.GameProfile` - Active client data and combat rules, selected by the TOC
-- `ns.SpellData` - Spell definitions (populated by Data/TBC/SpellData_*.lua)
-- `ns.TalentMap` - Talent modifiers (populated by Data/TBC/TalentMap_*.lua)
-- `ns.AuraMap` - Aura modifiers (populated by Data/TBC/AuraMap_*.lua)
-- `ns.Engine.Pipeline` - Main computation pipeline
-- `ns.Engine.SpellCalc` - Base damage computation
-- `ns.Engine.ModifierCalc` - Modifier application
-- `ns.Engine.CritCalc` - Crit/hit expected value
-- `ns.StateCollector` - WoW API → PlayerState bridge
-- `ns.SpellResolver` - Reverse lookup from any rank/effect spell ID to base SpellData key + rank index
-- `ns.Events` - Event registration
-- `ns.Diagnostics` - Slash command output
-- `ns.Tooltip` - Tooltip hook and spell display
-- `ns.ActionBar` - Action bar overlay management
+- `ns.SpellData` - Spell definitions (populated by ClientProfiles/TBCAnniversary/SpellData_*.lua)
+- `ns.TalentMap` - Talent modifiers (populated by ClientProfiles/TBCAnniversary/TalentMap_*.lua)
+- `ns.AuraMap` - Aura modifiers (populated by ClientProfiles/TBCAnniversary/AuraMap_*.lua)
+- `ns.Calculation.SpellEvaluator` - Evaluates expected spell output from a player snapshot
+- `ns.Calculation.BaseSpellValues` - Computes unmodified spell-rank values
+- `ns.Calculation.SpellModifiers` - Modifier application
+- `ns.Calculation.ExpectedSpellResult` - Applies crit, hit, armor, and timing
+- `ns.PlayerStateReader` - WoW API → PlayerState bridge
+- `ns.SpellRankLookup` - Reverse lookup from any rank/effect spell ID to base SpellData key + rank index
+- `ns.PlayerStateEvents` - Event registration
+- `ns.CalculationDiagnostics` - Slash command output
+- `ns.SpellTooltip` - Tooltip hook and spell display
+- `ns.ActionBarOverlay` - Action bar overlay management
 
 ---
 
@@ -58,18 +58,18 @@ Sub-namespaces:
 
 ## Adding a New Class
 
-1. Create `Data/TBC/SpellData_<Class>.lua` - spell definitions keyed by base spellID
-2. Create `Data/TBC/TalentMap_<Class>.lua` - talent modifiers keyed by "tab:index"
-3. Create `Data/TBC/AuraMap_<Class>.lua` - buff/debuff modifiers keyed by spellID
-4. Add all three files to `Data/TBC/embeds.xml`
-5. The engine (Pipeline, SpellCalc, ModifierCalc, CritCalc) requires no changes - it's class-agnostic
+1. Create `ClientProfiles/TBCAnniversary/SpellData_<Class>.lua` - spell definitions keyed by base spellID
+2. Create `ClientProfiles/TBCAnniversary/TalentMap_<Class>.lua` - talent modifiers keyed by "tab:index"
+3. Create `ClientProfiles/TBCAnniversary/AuraMap_<Class>.lua` - buff/debuff modifiers keyed by spellID
+4. Add all three files to `ClientProfiles/TBCAnniversary/embeds.xml`
+5. The engine (SpellEvaluator, BaseSpellValues, SpellModifiers, ExpectedSpellResult) requires no changes - it's class-agnostic
 
 ---
 
 ## Adding a New Modifier Type
 
-1. Add the constant to `ns.MOD` in `Core/Constants.lua`
-2. Add handling in `Engine/ModifierCalc.lua` → `ApplyEffect()` function
+1. Add the constant to `ns.MOD` in `Calculation/SpellDefinitions.lua`
+2. Add handling in `Calculation/SpellModifiers.lua` → `ApplyEffect()` function
 3. Use the new type in TalentMap or AuraMap descriptors
 
 ---
