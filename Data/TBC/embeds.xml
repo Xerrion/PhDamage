@@ -1,4 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Profile.lua"/>
     <!-- Warlock -->
     <Script file="SpellData_Warlock.lua"/>
     <Script file="TalentMap_Warlock.lua"/>

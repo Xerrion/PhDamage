@@ -3,7 +3,7 @@
 -- Reads WoW APIs to produce a PlayerState snapshot for the engine
 -- This is the bridge between WoW and the pure-Lua engine
 --
--- Supported versions: TBC Anniversary
+-- Client API adapter (not part of the pure calculation engine)
 -------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -38,25 +38,9 @@ local GetItemInfo = GetItemInfo
 local StateCollector = {}
 ns.StateCollector = StateCollector
 
--------------------------------------------------------------------------------
--- Armor Debuff SpellIDs and their per-application reduction values
--------------------------------------------------------------------------------
-local ARMOR_DEBUFFS = {
-    [7386]  = { reduction = 520,  stacks = true,  maxStacks = 5 },   -- Sunder Armor
-    [770]   = { reduction = 610,  stacks = false },                   -- Faerie Fire
-    [704]   = { reduction = 800,  stacks = false },                   -- Curse of Recklessness
-    [26866] = { reduction = 2050, stacks = false },                   -- Expose Armor (Rank 5)
-    [11198] = { reduction = 2550, stacks = false },                   -- Expose Armor (Rank 4)
-}
-
--- Base armor by mob level (TBC estimates for normal mobs)
-local BASE_MOB_ARMOR = {
-    [70] = 7684,
-    [71] = 7684,
-    [72] = 7684,
-    [73] = 7684,  -- Boss
-}
-local DEFAULT_MOB_ARMOR = 7684
+-- Client-specific spell IDs and rating indices come from the active data profile.
+local profile = ns.GameProfile
+local stateRules = profile.state
 
 -------------------------------------------------------------------------------
 -- EstimateTargetArmor(state)
@@ -69,10 +53,10 @@ local function EstimateTargetArmor(state)
 
     local targetLevel = UnitLevel("target") or -1
     if targetLevel == -1 then
-        targetLevel = state.level + 3  -- Boss: assume player level + 3
+        targetLevel = state.level + stateRules.bossLevelOffset  -- Boss: assume player level + 3
     end
 
-    local baseArmor = BASE_MOB_ARMOR[targetLevel] or DEFAULT_MOB_ARMOR
+    local baseArmor = stateRules.baseMobArmor[targetLevel] or stateRules.defaultMobArmor
 
     if not C_UnitAuras or not C_UnitAuras.GetAuraDataByIndex then return baseArmor end
 
@@ -82,7 +66,7 @@ local function EstimateTargetArmor(state)
         local ok, auraData = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HARMFUL")
         if not ok or not auraData then break end
 
-        local debuffInfo = ARMOR_DEBUFFS[auraData.spellId]
+        local debuffInfo = stateRules.armorDebuffs[auraData.spellId]
         if debuffInfo then
             if debuffInfo.stacks then
                 local stacks = auraData.applications or 1
@@ -101,45 +85,6 @@ local function EstimateTargetArmor(state)
 
     return effectiveArmor
 end
-
--- Affliction spell IDs for Soul Siphon counting
--- Includes: Curses, Corruption, SoC, Siphon Life, UA, Drain Life, Fear, Immolate
-local AFFLICTION_SPELL_IDS = {
-    -- Corruption (all ranks - base spellID 172)
-    [172] = true, [6222] = true, [6223] = true, [7648] = true,
-    [11671] = true, [11672] = true, [25311] = true, [27216] = true,
-    -- Curse of Agony (all ranks - base 980)
-    [980] = true, [1014] = true, [6217] = true, [11711] = true,
-    [11712] = true, [11713] = true, [27218] = true,
-    -- Unstable Affliction (all ranks - base 30108)
-    [30108] = true, [30404] = true, [30405] = true,
-    -- Siphon Life (all ranks - base 18265)
-    [18265] = true, [18879] = true, [18880] = true, [18881] = true,
-    [27264] = true, [30911] = true,
-    -- Curse of Doom (all ranks)
-    [603] = true, [30910] = true,
-    -- Curse of Elements (all ranks)
-    [1490] = true, [11721] = true, [11722] = true, [27228] = true,
-    -- Curse of Shadow (all ranks)
-    [17862] = true, [17937] = true, [32862] = true,
-    -- Curse of Recklessness (all ranks)
-    [704] = true, [7658] = true, [7659] = true, [11717] = true, [27226] = true,
-    -- Curse of Tongues (all ranks)
-    [1714] = true, [11719] = true,
-    -- Curse of Weakness (all ranks)
-    [702] = true, [1108] = true, [6205] = true, [7646] = true,
-    [11707] = true, [11708] = true, [27224] = true, [30909] = true,
-    -- Seed of Corruption
-    [27243] = true,
-    -- Drain Life (all ranks - self counts as affliction effect)
-    [689] = true, [699] = true, [709] = true, [7651] = true,
-    [11699] = true, [11700] = true, [27219] = true, [27220] = true,
-    -- Fear
-    [5782] = true, [6213] = true, [6215] = true,
-    -- Immolate (all ranks - counts as affliction dot on target)
-    [348] = true, [707] = true, [1094] = true, [2941] = true,
-    [11665] = true, [11667] = true, [11668] = true, [25309] = true, [27215] = true,
-}
 
 -- School index to bitmask constant mapping
 -- GetSpellBonusDamage(school) uses: 1=Physical, 2=Holy, 3=Fire, 4=Nature, 5=Frost, 6=Shadow, 7=Arcane
@@ -207,13 +152,13 @@ function StateCollector.CollectPlayerState()
     end
 
     -- Spell hit from rating (CR_HIT_SPELL)
-    ok, result = pcall(GetCombatRatingBonus, ns.CR_HIT_SPELL)
+    ok, result = pcall(GetCombatRatingBonus, stateRules.ratingIDs.spellHit)
     if ok and result ~= nil then
         state.stats.spellHit = result / 100
     end
 
     -- Spell haste from rating (CR_HASTE_SPELL)
-    ok, result = pcall(GetCombatRatingBonus, ns.CR_HASTE_SPELL)
+    ok, result = pcall(GetCombatRatingBonus, stateRules.ratingIDs.spellHaste)
     if ok and result ~= nil then
         state.stats.spellHaste = result / 100
     end
@@ -237,7 +182,7 @@ function StateCollector.CollectPlayerState()
     ---------------------------------------------------------------------------
     -- Ranged combat stats (Hunter, etc.)
     ---------------------------------------------------------------------------
-    if state.class == "HUNTER" then
+    if stateRules.rangedClasses[state.class] then
         local ok, base, pos, neg = pcall(UnitRangedAttackPower, "player")
         if ok then
             state.stats.rangedAttackPower = base + pos + neg
@@ -249,12 +194,12 @@ function StateCollector.CollectPlayerState()
             state.stats.rangedCrit = val / 100
         end
 
-        ok, val = pcall(GetCombatRatingBonus, ns.CR_HIT_RANGED)
+        ok, val = pcall(GetCombatRatingBonus, stateRules.ratingIDs.rangedHit)
         if ok and val then
             state.stats.rangedHit = val / 100
         end
 
-        ok, val = pcall(GetCombatRatingBonus, ns.CR_HASTE_RANGED)
+        ok, val = pcall(GetCombatRatingBonus, stateRules.ratingIDs.rangedHaste)
         if ok and val then
             state.stats.rangedHaste = val / 100
         end
@@ -270,17 +215,16 @@ function StateCollector.CollectPlayerState()
     ---------------------------------------------------------------------------
     -- Melee combat stats
     ---------------------------------------------------------------------------
-    if state.class == "WARRIOR" or state.class == "ROGUE" or state.class == "PALADIN"
-        or state.class == "DEATHKNIGHT" or state.class == "DRUID" or state.class == "SHAMAN" then
+    if stateRules.meleeClasses[state.class] then
         local base, posBuff, negBuff = UnitAttackPower("player")
         state.stats.attackPower = base + posBuff + negBuff
 
         state.stats.meleeCrit = GetCritChance() / 100
 
-        local hitRating = GetCombatRatingBonus(ns.CR_HIT_MELEE)
+        local hitRating = GetCombatRatingBonus(stateRules.ratingIDs.meleeHit)
         state.stats.meleeHit = hitRating / 100
 
-        local hasteRating = GetCombatRatingBonus(ns.CR_HASTE_MELEE)
+        local hasteRating = GetCombatRatingBonus(stateRules.ratingIDs.meleeHaste)
         state.stats.meleeHaste = hasteRating / 100
 
         state.stats.expertise = GetExpertise()
@@ -291,7 +235,7 @@ function StateCollector.CollectPlayerState()
         local mainSpeed, _ = UnitAttackSpeed("player")
         state.stats.mainHandWeaponSpeed = mainSpeed
 
-        local apContribution = (state.stats.attackPower / 14) * mainSpeed
+        local apContribution = (state.stats.attackPower / profile.combat.attackPowerPerDps) * mainSpeed
         state.stats.mainHandWeaponDmgMin = minDmg - apContribution
         state.stats.mainHandWeaponDmgMax = maxDmg - apContribution
 
@@ -300,17 +244,7 @@ function StateCollector.CollectPlayerState()
         if weaponLink then
             local _, _, _, _, _, _, itemSubType = GetItemInfo(weaponLink)
             if itemSubType then
-                if itemSubType == "Two-Handed Swords" or itemSubType == "Two-Handed Maces"
-                    or itemSubType == "Two-Handed Axes" or itemSubType == "Polearms"
-                    or itemSubType == "Staves" or itemSubType == "Fishing Poles" then
-                    state.stats.mainHandWeaponType = "TWO_HAND"
-                elseif itemSubType == "Daggers" then
-                    state.stats.mainHandWeaponType = "DAGGER"
-                elseif itemSubType == "Fist Weapons" then
-                    state.stats.mainHandWeaponType = "FIST"
-                else
-                    state.stats.mainHandWeaponType = "ONE_HAND"
-                end
+                state.stats.mainHandWeaponType = stateRules.weaponTypes[itemSubType] or "ONE_HAND"
             end
         end
 
@@ -436,7 +370,7 @@ function StateCollector.CollectAuras(state)
                 if watchedAuras[auraData.spellId] then
                     state.auras.target[auraData.spellId] = auraData.applications or 1
                 end
-                if AFFLICTION_SPELL_IDS[auraData.spellId] then
+                if stateRules.afflictionSpellIDs[auraData.spellId] then
                     afflictionCount = afflictionCount + 1
                 end
             end

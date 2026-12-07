@@ -31,9 +31,10 @@ All files share the addon namespace via `local ADDON_NAME, ns = ...`
 
 Sub-namespaces:
 - `ns.Addon` - The AceAddon object
-- `ns.SpellData` - Spell definitions (populated by Data/SpellData_*.lua)
-- `ns.TalentMap` - Talent modifiers (populated by Data/TalentMap_*.lua)
-- `ns.AuraMap` - Aura modifiers (populated by Data/AuraMap_*.lua)
+- `ns.GameProfile` - Active client data and combat rules, selected by the TOC
+- `ns.SpellData` - Spell definitions (populated by Data/TBC/SpellData_*.lua)
+- `ns.TalentMap` - Talent modifiers (populated by Data/TBC/TalentMap_*.lua)
+- `ns.AuraMap` - Aura modifiers (populated by Data/TBC/AuraMap_*.lua)
 - `ns.Engine.Pipeline` - Main computation pipeline
 - `ns.Engine.SpellCalc` - Base damage computation
 - `ns.Engine.ModifierCalc` - Modifier application
@@ -57,10 +58,10 @@ Sub-namespaces:
 
 ## Adding a New Class
 
-1. Create `Data/SpellData_<Class>.lua` - spell definitions keyed by base spellID
-2. Create `Data/TalentMap_<Class>.lua` - talent modifiers keyed by "tab:index"
-3. Create `Data/AuraMap_<Class>.lua` - buff/debuff modifiers keyed by spellID
-4. Add all three files to `PhDamage.toc` in the Data section
+1. Create `Data/TBC/SpellData_<Class>.lua` - spell definitions keyed by base spellID
+2. Create `Data/TBC/TalentMap_<Class>.lua` - talent modifiers keyed by "tab:index"
+3. Create `Data/TBC/AuraMap_<Class>.lua` - buff/debuff modifiers keyed by spellID
+4. Add all three files to `Data/TBC/embeds.xml`
 5. The engine (Pipeline, SpellCalc, ModifierCalc, CritCalc) requires no changes - it's class-agnostic
 
 ---

@@ -2,8 +2,6 @@
 -- SpellCalc.lua
 -- Base damage computation: raw damage + spell power contribution
 -- Pure Lua — no WoW API calls
---
--- Supported versions: TBC Anniversary
 -------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -37,13 +35,13 @@ end
 -- Computes raw damage values before talent/aura modifiers.
 -- Returns an intermediate result table.
 -------------------------------------------------------------------------------
-function SpellCalc.ComputeBase(spellData, rankData, playerState)
+function SpellCalc.ComputeBase(spellData, rankData, playerState, combat)
     local spellType = spellData.spellType
 
     if spellType == "direct" then
-        return SpellCalc.ComputeDirect(spellData, rankData, playerState)
+        return SpellCalc.ComputeDirect(spellData, rankData, playerState, combat)
     elseif spellType == "dot" then
-        return SpellCalc.ComputeDot(spellData, rankData, playerState)
+        return SpellCalc.ComputeDot(spellData, rankData, playerState, combat)
     elseif spellType == "hybrid" then
         return SpellCalc.ComputeHybrid(spellData, rankData, playerState)
     elseif spellType == "channel" then
@@ -58,19 +56,18 @@ end
 -------------------------------------------------------------------------------
 -- ComputeDirect — direct damage spells (Shadow Bolt, etc.)
 -------------------------------------------------------------------------------
-function SpellCalc.ComputeDirect(spellData, rankData, playerState)
+function SpellCalc.ComputeDirect(spellData, rankData, playerState, combat)
     local avgBase = (rankData.minDmg + rankData.maxDmg) / 2
 
     if spellData.scalingType == "ranged" then
         return SpellCalc.ComputeRangedDirect(spellData, rankData, playerState, avgBase)
     elseif spellData.scalingType == "melee" then
-        return SpellCalc.ComputeMeleeDirect(spellData, rankData, playerState)
+        return SpellCalc.ComputeMeleeDirect(spellData, rankData, playerState, combat)
     end
 
     local sp = playerState.stats.spellPower[spellData.school] or 0
     -- Per-rank override: rank.coefficient takes precedence over spellData.coefficient.
-    -- Used for TBC sub-cap-level penalty ranks where Wowhead reports a different
-    -- SP mod per rank.
+    -- Allows individual ranks to use different SP coefficients.
     local effectiveCoeff = rankData.coefficient or spellData.coefficient or 0
     local spBonus = sp * effectiveCoeff
 
@@ -96,8 +93,7 @@ end
 function SpellCalc.ComputeRangedDirect(spellData, rankData, playerState, avgBase)
     local rap = playerState.stats.rangedAttackPower or 0
     -- Per-rank override: rank.coefficient takes precedence over spellData.coefficient.
-    -- Used for TBC sub-cap-level penalty ranks where Wowhead reports a different
-    -- RAP mod per rank.
+    -- Allows individual ranks to use different RAP coefficients.
     local coefficient = rankData.coefficient or spellData.coefficient or 0
     local rapBonus = rap * coefficient
 
@@ -138,17 +134,18 @@ end
 --   2. apCoefficient: AP * coefficient (Bloodthirst-style)
 --   3. neither: flat min/max from rank data (Thunder Clap-style)
 -------------------------------------------------------------------------------
-function SpellCalc.ComputeMeleeDirect(spellData, rankData, playerState)
+function SpellCalc.ComputeMeleeDirect(spellData, rankData, playerState, combat)
     local stats = playerState.stats
     local ap = stats.attackPower or 0
 
     if spellData.weaponDamage then
+        combat = combat or ns.GameProfile.combat
         -- Type 1: Weapon strike — weapon damage + normalized AP + flat bonus
         local normalizedSpeed = spellData.normalizedSpeed
-            or ns.NORMALIZED_WEAPON_SPEED[stats.mainHandWeaponType] or 2.4
+            or combat.normalizedWeaponSpeed[stats.mainHandWeaponType] or combat.defaultWeaponSpeed
         local weaponMin = stats.mainHandWeaponDmgMin or 0
         local weaponMax = stats.mainHandWeaponDmgMax or 0
-        local apBonus = ap / 14 * normalizedSpeed
+        local apBonus = ap / combat.attackPowerPerDps * normalizedSpeed
         local flatBonus = rankData.minDmg or 0
         local weaponMult = spellData.weaponMultiplier or 1.0
 
@@ -218,24 +215,24 @@ end
 -------------------------------------------------------------------------------
 -- ComputeDot — periodic damage spells (Corruption, Curse of Agony, etc.)
 -------------------------------------------------------------------------------
-function SpellCalc.ComputeDot(spellData, rankData, playerState)
+function SpellCalc.ComputeDot(spellData, rankData, playerState, combat)
     local scalingPower
     if spellData.scalingType == "ranged" then
         scalingPower = playerState.stats.rangedAttackPower or 0
     elseif spellData.scalingType == "melee" then
         local ap = playerState.stats.attackPower or 0
         -- Per-rank override: rank.coefficient takes precedence over spellData.coefficient.
-        -- Used for TBC sub-cap-level penalty ranks where Wowhead reports a different
-        -- SP/AP mod per rank.
+        -- Allows individual ranks to use different SP/AP coefficients.
         local coefficient = rankData.coefficient or rankData.apCoefficient
             or spellData.coefficient or spellData.apCoefficient or 0
         local baseDmg = rankData.totalDmg or 0
         -- For melee bleeds with weapon scaling (like Rend)
         if spellData.weaponDotCoefficient then
+            combat = combat or ns.GameProfile.combat
             local weaponAvg = ((playerState.stats.mainHandWeaponDmgMin or 0)
                 + (playerState.stats.mainHandWeaponDmgMax or 0)) / 2
             local normalizedDmg = weaponAvg
-                + ap / 14 * (playerState.stats.mainHandWeaponSpeed or 2.4)
+                + ap / combat.attackPowerPerDps * (playerState.stats.mainHandWeaponSpeed or combat.defaultWeaponSpeed)
             baseDmg = baseDmg + spellData.weaponDotCoefficient * (rankData.numTicks or 1) * normalizedDmg
         end
         local spBonus = ap * coefficient
@@ -259,8 +256,7 @@ function SpellCalc.ComputeDot(spellData, rankData, playerState)
         scalingPower = playerState.stats.spellPower[spellData.school] or 0
     end
     -- Per-rank override: rank.coefficient takes precedence over spellData.coefficient.
-    -- Used for TBC sub-cap-level penalty ranks where Wowhead reports a different
-    -- SP mod per rank.
+    -- Allows individual ranks to use different SP coefficients.
     local effectiveCoeff = rankData.coefficient or spellData.coefficient or 0
     local spBonus = scalingPower * effectiveCoeff
     local totalDmg = rankData.totalDmg + spBonus
@@ -296,9 +292,7 @@ function SpellCalc.ComputeHybrid(spellData, rankData, playerState)
     end
 
     -- Per-rank override: rank.directCoefficient/dotCoefficient take precedence over the
-    -- spell-level values. Used for TBC sub-cap-level penalty ranks where Wowhead reports
-    -- a different SP mod per rank.
-    -- Direct portion
+    -- spell-level values so each rank can provide its own scaling.
     local directCoeff = rankData.directCoefficient
         or spellData.directCoefficient or spellData.apCoefficient or 0
     local directAvg = (rankData.minDmg + rankData.maxDmg) / 2
@@ -355,8 +349,7 @@ function SpellCalc.ComputeChannel(spellData, rankData, playerState)
         scalingPower = playerState.stats.spellPower[spellData.school] or 0
     end
     -- Per-rank override: rank.coefficient takes precedence over spellData.coefficient.
-    -- Used for TBC sub-cap-level penalty ranks where Wowhead reports a different
-    -- SP mod per rank.
+    -- Allows individual ranks to use different SP coefficients.
     local effectiveCoeff = rankData.coefficient or spellData.coefficient or 0
     local spBonus = scalingPower * effectiveCoeff
     local totalDmg = rankData.totalDmg + spBonus
@@ -391,8 +384,7 @@ function SpellCalc.ComputeUtility(spellData, rankData, playerState)
         scalingPower = playerState.stats.spellPower[spellData.school] or 0
     end
     -- Per-rank override: rank.coefficient takes precedence over spellData.coefficient.
-    -- Used for TBC sub-cap-level penalty ranks where Wowhead reports a different
-    -- SP mod per rank.
+    -- Allows individual ranks to use different SP coefficients.
     local effectiveCoeff = rankData.coefficient or spellData.coefficient or 0
     local spBonus = scalingPower * effectiveCoeff
     local manaGain = rankData.manaGain + spBonus

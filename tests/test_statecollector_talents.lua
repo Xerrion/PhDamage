@@ -65,14 +65,12 @@ _G.C_UnitAuras = nil  -- CollectAuras is not under test; nil avoids scanning
 -------------------------------------------------------------------------------
 local ns = {}
 
--- Load Constants.lua to populate ns.SCHOOL_*, ns.MOD, ns.CR_*, ns.SCALING_TYPE
+-- Load Constants.lua to populate ns.SCHOOL_*, ns.MOD, ns.SCALING_TYPE
 local fn, err = loadfile("Core/Constants.lua")
 if not fn then error("Failed to load Core/Constants.lua: " .. tostring(err)) end
 fn("PhDamage", ns)
 
-ns.SpellData = {}
-ns.AuraMap = {}
-ns.TalentMap = {}
+assert(loadfile("Data/TBC/Profile.lua"))("PhDamage", ns)
 ns.Engine = {}
 
 -------------------------------------------------------------------------------
