@@ -5,7 +5,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makePriestState = bootstrap.makePriestState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Priest Talents", function()
 
@@ -17,7 +17,7 @@ describe("Priest Talents", function()
         it("should add 5% damage at 5/5", function()
             local state = makePriestState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast R11
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast R11
             -- Damage: (708-748 + 428.6) * 1.05 = 1136.6*1.05, 1176.6*1.05
             assert.is_near(1136.6 * 1.05, r.minDmg, 1)
             assert.is_near(1176.6 * 1.05, r.maxDmg, 1)
@@ -28,7 +28,7 @@ describe("Priest Talents", function()
         it("should add 2% damage at 2/5", function()
             local state = makePriestState()
             state.talents["1:15"] = 2
-            local r = Pipeline.Calculate(8092, state)
+            local r = SpellEvaluator.Evaluate(8092, state)
             assert.is_near(1136.6 * 1.02, r.minDmg, 1)
             assert.is_near(0.10, r.critChance, 0.001)
         end)
@@ -36,7 +36,7 @@ describe("Priest Talents", function()
         it("should affect holy spells too", function()
             local state = makePriestState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(585, state)  -- Smite R10
+            local r = SpellEvaluator.Evaluate(585, state)  -- Smite R10
             assert.is_near(1259.3 * 1.05, r.minDmg, 1)
             assert.is_near(0.10, r.critChance, 0.001)
         end)
@@ -46,7 +46,7 @@ describe("Priest Talents", function()
         it("should add 4% damage at 2/2", function()
             local state = makePriestState()
             state.talents["1:18"] = 2
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast R11
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast R11
             assert.is_near(1136.6 * 1.04, r.minDmg, 1)
             assert.is_near(1176.6 * 1.04, r.maxDmg, 1)
         end)
@@ -54,7 +54,7 @@ describe("Priest Talents", function()
         it("should affect holy spells", function()
             local state = makePriestState()
             state.talents["1:18"] = 2
-            local r = Pipeline.Calculate(585, state)  -- Smite R10
+            local r = SpellEvaluator.Evaluate(585, state)  -- Smite R10
             assert.is_near(1259.3 * 1.04, r.minDmg, 1)
         end)
 
@@ -62,7 +62,7 @@ describe("Priest Talents", function()
             local state = makePriestState()
             state.talents["1:15"] = 5  -- +5%
             state.talents["1:18"] = 2  -- +4%
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast
             -- Total additive: 1 + 0.05 + 0.04 = 1.09
             assert.is_near(1136.6 * 1.09, r.minDmg, 1)
             assert.is_near(1176.6 * 1.09, r.maxDmg, 1)
@@ -78,7 +78,7 @@ describe("Priest Talents", function()
         it("should add 10% Smite damage at 2/2", function()
             local state = makePriestState()
             state.talents["2:4"] = 2
-            local r = Pipeline.Calculate(585, state)  -- Smite R10
+            local r = SpellEvaluator.Evaluate(585, state)  -- Smite R10
             assert.is_near(1259.3 * 1.10, r.minDmg, 1)
             assert.is_near(1325.3 * 1.10, r.maxDmg, 1)
         end)
@@ -86,7 +86,7 @@ describe("Priest Talents", function()
         it("should add 10% Holy Fire damage at 2/2", function()
             local state = makePriestState()
             state.talents["2:4"] = 2
-            local r = Pipeline.Calculate(14914, state)  -- Holy Fire R9
+            local r = SpellEvaluator.Evaluate(14914, state)  -- Holy Fire R9
             assert.is_near(1269 * 1.10, r.directMin, 1)
             assert.is_near(1379 * 1.10, r.directMax, 1)
             assert.is_near(330 * 1.10, r.dotTotalDmg, 1)
@@ -95,14 +95,14 @@ describe("Priest Talents", function()
         it("should not affect Mind Blast", function()
             local state = makePriestState()
             state.talents["2:4"] = 2
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast
             assert.is_near(1136.6, r.minDmg, 1)
         end)
 
         it("should not affect Holy Nova", function()
             local state = makePriestState()
             state.talents["2:4"] = 2
-            local r = Pipeline.Calculate(15237, state)  -- Holy Nova R7
+            local r = SpellEvaluator.Evaluate(15237, state)  -- Holy Nova R7
             assert.is_near(403, r.minDmg, 1)
         end)
     end)
@@ -114,14 +114,14 @@ describe("Priest Talents", function()
         it("should add 10% shadow hit at 5/5", function()
             local state = makePriestState()
             state.talents["3:3"] = 5
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast
             assert.is_near(0.13, r.hitChance, 0.001)
         end)
 
         it("should not affect holy spells", function()
             local state = makePriestState()
             state.talents["3:3"] = 5
-            local r = Pipeline.Calculate(585, state)  -- Smite
+            local r = SpellEvaluator.Evaluate(585, state)  -- Smite
             assert.is_near(0.03, r.hitChance, 0.001)
         end)
     end)
@@ -130,7 +130,7 @@ describe("Priest Talents", function()
         it("should add 6% SWP damage at 2/2", function()
             local state = makePriestState()
             state.talents["3:8"] = 2
-            local r = Pipeline.Calculate(589, state)  -- SWP R10
+            local r = SpellEvaluator.Evaluate(589, state)  -- SWP R10
             -- 2334 * 1.06 = 2474.04
             assert.is_near(2334 * 1.06, r.totalDmg, 1)
             assert.is_near(2334 * 1.06 / 6, r.tickDmg, 1)
@@ -139,7 +139,7 @@ describe("Priest Talents", function()
         it("should not affect Mind Blast", function()
             local state = makePriestState()
             state.talents["3:8"] = 2
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast
             assert.is_near(1136.6, r.minDmg, 1)
         end)
     end)
@@ -148,7 +148,7 @@ describe("Priest Talents", function()
         it("should add 10% shadow damage at 5/5", function()
             local state = makePriestState()
             state.talents["3:2"] = 5
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast R11
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast R11
             assert.is_near(1136.6 * 1.10, r.minDmg, 1)
             assert.is_near(1176.6 * 1.10, r.maxDmg, 1)
         end)
@@ -156,21 +156,21 @@ describe("Priest Talents", function()
         it("should add 4% at 2/5", function()
             local state = makePriestState()
             state.talents["3:2"] = 2
-            local r = Pipeline.Calculate(8092, state)
+            local r = SpellEvaluator.Evaluate(8092, state)
             assert.is_near(1136.6 * 1.04, r.minDmg, 1)
         end)
 
         it("should not affect holy spells", function()
             local state = makePriestState()
             state.talents["3:2"] = 5
-            local r = Pipeline.Calculate(585, state)  -- Smite
+            local r = SpellEvaluator.Evaluate(585, state)  -- Smite
             assert.is_near(1259.3, r.minDmg, 1)
         end)
 
         it("should affect SWP", function()
             local state = makePriestState()
             state.talents["3:2"] = 5
-            local r = Pipeline.Calculate(589, state)  -- SWP R10
+            local r = SpellEvaluator.Evaluate(589, state)  -- SWP R10
             assert.is_near(2334 * 1.10, r.totalDmg, 1)
         end)
     end)
@@ -179,7 +179,7 @@ describe("Priest Talents", function()
         it("should add 50% crit damage bonus at 5/5", function()
             local state = makePriestState()
             state.talents["3:18"] = 5
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast
             -- critMult = 1.5 + 0.50 = 2.0
             assert.is_near(2.0, r.critMult, 0.001)
         end)
@@ -187,14 +187,14 @@ describe("Priest Talents", function()
         it("should add 20% at 2/5", function()
             local state = makePriestState()
             state.talents["3:18"] = 2
-            local r = Pipeline.Calculate(8092, state)
+            local r = SpellEvaluator.Evaluate(8092, state)
             assert.is_near(1.7, r.critMult, 0.001)
         end)
 
         it("should not affect holy spells", function()
             local state = makePriestState()
             state.talents["3:18"] = 5
-            local r = Pipeline.Calculate(585, state)  -- Smite
+            local r = SpellEvaluator.Evaluate(585, state)  -- Smite
             assert.is_near(1.5, r.critMult, 0.001)
         end)
     end)
@@ -212,7 +212,7 @@ describe("Priest Talents", function()
             state.talents["3:3"] = 5   -- Shadow Focus +10% hit
             state.talents["3:2"] = 5   -- Darkness +10% dmg
             state.talents["3:18"] = 5  -- Shadow Power +50% crit bonus
-            local r = Pipeline.Calculate(8092, state)  -- Mind Blast R11
+            local r = SpellEvaluator.Evaluate(8092, state)  -- Mind Blast R11
             -- Additive damage: 1 + 0.05 + 0.04 + 0.10 = 1.19
             assert.is_near(1136.6 * 1.19, r.minDmg, 1)
             assert.is_near(1176.6 * 1.19, r.maxDmg, 1)
@@ -231,7 +231,7 @@ describe("Priest Talents", function()
             state.talents["1:15"] = 5  -- Force of Will +5% dmg
             state.talents["1:18"] = 2  -- Focused Power +4% dmg
             state.talents["2:4"] = 2   -- Searing Light +10% Smite/HF dmg
-            local r = Pipeline.Calculate(585, state)  -- Smite R10
+            local r = SpellEvaluator.Evaluate(585, state)  -- Smite R10
             -- Additive damage: 1 + 0.05 + 0.04 + 0.10 = 1.19
             assert.is_near(1259.3 * 1.19, r.minDmg, 1)
             assert.is_near(1325.3 * 1.19, r.maxDmg, 1)

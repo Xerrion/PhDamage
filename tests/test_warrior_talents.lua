@@ -7,7 +7,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeWarriorState = bootstrap.makeWarriorState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 -------------------------------------------------------------------------------
 -- Default Warrior state reference (from bootstrap):
@@ -34,7 +34,7 @@ describe("Warrior Talents", function()
         it("should increase Rend damage by 75% at 3/3", function()
             local state = makeWarriorState()
             state.talents["1:6"] = 3
-            local r = Pipeline.Calculate(772, state)
+            local r = SpellEvaluator.Evaluate(772, state)
             -- totalDmg = 223.05 * (1 + 3 * 0.25) = 223.05 * 1.75
             assert.is_near(223.05 * 1.75, r.totalDmg, 0.1)
         end)
@@ -42,7 +42,7 @@ describe("Warrior Talents", function()
         it("should not affect Mortal Strike", function()
             local state = makeWarriorState()
             state.talents["1:6"] = 3
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             assert.is_near(881.43, r.minDmg, 0.01)
             assert.is_near(1031.43, r.maxDmg, 0.01)
         end)
@@ -53,7 +53,7 @@ describe("Warrior Talents", function()
         it("should add 50% crit chance to Overpower at 2/2", function()
             local state = makeWarriorState()
             state.talents["1:10"] = 2
-            local r = Pipeline.Calculate(7384, state)
+            local r = SpellEvaluator.Evaluate(7384, state)
             -- critChance = 0.25 + 2 * 0.25 = 0.75
             assert.is_near(0.75, r.critChance, 0.001)
         end)
@@ -61,7 +61,7 @@ describe("Warrior Talents", function()
         it("should not affect Mortal Strike crit", function()
             local state = makeWarriorState()
             state.talents["1:10"] = 2
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             assert.is_near(0.25, r.critChance, 0.001)
         end)
     end)
@@ -71,7 +71,7 @@ describe("Warrior Talents", function()
         it("should increase Mortal Strike damage by 5% at 5/5", function()
             local state = makeWarriorState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             -- damage * (1 + 5 * 0.01) = damage * 1.05
             assert.is_near(881.43 * 1.05, r.minDmg, 0.1)
             assert.is_near(1031.43 * 1.05, r.maxDmg, 0.1)
@@ -80,7 +80,7 @@ describe("Warrior Talents", function()
         it("should apply to all melee abilities (no weapon filter yet)", function()
             local state = makeWarriorState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(7384, state)  -- Overpower
+            local r = SpellEvaluator.Evaluate(7384, state)  -- Overpower
             assert.is_near(706.43 * 1.05, r.minDmg, 0.1)
             assert.is_near(856.43 * 1.05, r.maxDmg, 0.1)
         end)
@@ -91,7 +91,7 @@ describe("Warrior Talents", function()
         it("should increase crit multiplier by 0.20 at 2/2", function()
             local state = makeWarriorState()
             state.talents["1:18"] = 2
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             -- critMult = 2.0 + 2 * 0.10 = 2.20
             assert.is_near(2.20, r.critMult, 0.001)
         end)
@@ -99,7 +99,7 @@ describe("Warrior Talents", function()
         it("should increase crit multiplier by 0.10 at 1/2", function()
             local state = makeWarriorState()
             state.talents["1:18"] = 1
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             assert.is_near(2.10, r.critMult, 0.001)
         end)
     end)
@@ -111,7 +111,7 @@ describe("Warrior Talents", function()
         it("should increase Mortal Strike damage by 5% at 5/5", function()
             local state = makeWarriorState()
             state.talents["1:23"] = 5
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             -- damage * (1 + 5 * 0.01) = damage * 1.05
             assert.is_near(881.43 * 1.05, r.minDmg, 0.1)
             assert.is_near(1031.43 * 1.05, r.maxDmg, 0.1)
@@ -120,7 +120,7 @@ describe("Warrior Talents", function()
         it("should not affect Overpower", function()
             local state = makeWarriorState()
             state.talents["1:23"] = 5
-            local r = Pipeline.Calculate(7384, state)
+            local r = SpellEvaluator.Evaluate(7384, state)
             assert.is_near(706.43, r.minDmg, 0.01)
             assert.is_near(856.43, r.maxDmg, 0.01)
         end)
@@ -136,7 +136,7 @@ describe("Warrior Talents", function()
         it("should increase hit probability at 3/3", function()
             local state = makeWarriorState()
             state.talents["2:19"] = 3
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             -- missChance = max(0, 0.08 - 0.03) = 0.05
             -- dodgeChance = 0.065 (no expertise)
             -- hitProbability = 1 - 0.05 - 0.065 = 0.885
@@ -145,7 +145,7 @@ describe("Warrior Talents", function()
 
         it("should have base hit probability of 0.855 without talent", function()
             local state = makeWarriorState()
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             -- 1 - 0.08 - 0.065 = 0.855
             assert.is_near(0.855, r.hitProbability, 0.001)
         end)
@@ -163,7 +163,7 @@ describe("Warrior Talents", function()
             local state = makeWarriorState()
             state.talents["2:12"] = 2
             state.stats.meleeHaste = 1.0  -- 100% haste -> GCD = 0.75 -> clamped to 1.0
-            local r = Pipeline.Calculate(1464, state)
+            local r = SpellEvaluator.Evaluate(1464, state)
             -- Raw cast = 1.5 - 1.0 = 0.5, hasted = 0.5 / 2.0 = 0.25
             -- GCD = 1.5 / 2.0 = 0.75, clamped to 1.0
             -- effectiveCastTime = max(0.25, 1.0) = 1.0
@@ -173,7 +173,7 @@ describe("Warrior Talents", function()
         it("should not reduce effective cast time without haste (GCD floor)", function()
             local state = makeWarriorState()
             state.talents["2:12"] = 2
-            local r = Pipeline.Calculate(1464, state)
+            local r = SpellEvaluator.Evaluate(1464, state)
             -- Raw cast = 0.5, no haste, GCD = 1.5
             -- effectiveCastTime = max(0.5, 1.5) = 1.5
             assert.is_near(1.5, r.castTime, 0.01)
@@ -182,8 +182,8 @@ describe("Warrior Talents", function()
         it("should not affect Mortal Strike cast time", function()
             local state = makeWarriorState()
             state.talents["2:12"] = 2
-            local rMS = Pipeline.Calculate(12294, state)
-            local rBase = Pipeline.Calculate(12294, makeWarriorState())
+            local rMS = SpellEvaluator.Evaluate(12294, state)
+            local rBase = SpellEvaluator.Evaluate(12294, makeWarriorState())
             assert.is_near(rBase.castTime, rMS.castTime, 0.01)
         end)
     end)
@@ -198,7 +198,7 @@ describe("Warrior Talents", function()
             -- it provided is now counted in stats.meleeCrit only.
             local state = makeWarriorState()
             state.talents["1:18"] = 2  -- Impale +0.20 crit mult
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             assert.is_near(0.25, r.critChance, 0.001)
             assert.is_near(2.20, r.critMult, 0.001)
         end)
@@ -207,7 +207,7 @@ describe("Warrior Talents", function()
             local state = makeWarriorState()
             state.talents["1:15"] = 5  -- 2H Spec +5%
             state.talents["1:23"] = 5  -- Imp MS +5%
-            local r = Pipeline.Calculate(12294, state)
+            local r = SpellEvaluator.Evaluate(12294, state)
             -- Both additive: damage * (1 + 0.05 + 0.05) = damage * 1.10
             assert.is_near(881.43 * 1.10, r.minDmg, 0.1)
             assert.is_near(1031.43 * 1.10, r.maxDmg, 0.1)

@@ -13,27 +13,29 @@
 # Libraries
 Libs\embeds.xml
 
-# Core
-Core\Constants.lua
-Core\Init.lua
-Core\Options.lua
-Core\Events.lua
+# Shared spell and modifier definitions
+Calculation\SpellDefinitions.lua
+
+# WoW addon lifecycle
+Runtime\AddonLifecycle.lua
+Runtime\AddonOptions.lua
+Runtime\PlayerStateEvents.lua
 
 # Active client profile
-Data\TBC\embeds.xml
+ClientProfiles\TBCAnniversary\embeds.xml
 
-# Core (post-data)
-Core\StateCollector.lua
-Core\SpellResolver.lua
+# WoW player-state API adapter
+Runtime\PlayerStateReader.lua
 
-# Engine
-Engine\SpellCalc.lua
-Engine\ModifierCalc.lua
-Engine\CritCalc.lua
-Engine\Pipeline.lua
+# Spell calculation (pure Lua)
+Calculation\SpellRankLookup.lua
+Calculation\BaseSpellValues.lua
+Calculation\SpellModifiers.lua
+Calculation\ExpectedSpellResult.lua
+Calculation\SpellEvaluator.lua
 
-# Presentation
-Presentation\Format.lua
-Presentation\Diagnostics.lua
-Presentation\Tooltip.lua
-Presentation\ActionBar.lua
+# Player-facing display
+Display\ResultFormatting.lua
+Display\CalculationDiagnostics.lua
+Display\SpellTooltip.lua
+Display\ActionBarOverlay.lua

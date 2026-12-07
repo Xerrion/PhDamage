@@ -1,17 +1,17 @@
 -------------------------------------------------------------------------------
--- test_statecollector_talents.lua
--- Unit tests for StateCollector.CollectTalents name-based matching logic
+-- test_player_state_talents.lua
+-- Unit tests for PlayerStateReader.CollectTalents name-based matching logic
 -------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------
 -- WoW API global stubs
--- StateCollector.lua caches these at module load time (lines 12-36),
+-- PlayerStateReader.lua caches these at module load time (lines 12-36),
 -- so they must exist BEFORE we loadfile the module.
 -------------------------------------------------------------------------------
 
 -- Shared mock state table. Closures reference this single table so that
 -- clearing its fields in resetMocks() is visible to the cached locals
--- inside StateCollector (which capture the function references at load time).
+-- inside PlayerStateReader (which capture the function references at load time).
 local mockState = {
     talentData = {},          -- [tab][index] = { name, iconTexture, tier, column, rank, maxRank, ... }
     numTabs = 0,
@@ -33,7 +33,7 @@ _G.GetNumTalents = function(tab)
     return mockState.numTalentsPerTab[tab] or 0
 end
 
--- Other globals cached by StateCollector at load time
+-- Other globals cached by PlayerStateReader at load time
 _G.UnitLevel = function() return 70 end
 _G.UnitClass = function() return "Warlock", "WARLOCK" end
 _G.GetSpellBonusDamage = function() return 0 end
@@ -61,26 +61,26 @@ _G.Enum = Enum or {}
 _G.C_UnitAuras = nil  -- CollectAuras is not under test; nil avoids scanning
 
 -------------------------------------------------------------------------------
--- Namespace setup - minimal ns with only what StateCollector needs
+-- Namespace setup - minimal ns with only what PlayerStateReader needs
 -------------------------------------------------------------------------------
 local ns = {}
 
 -- Load Constants.lua to populate ns.SCHOOL_*, ns.MOD, ns.SCALING_TYPE
-local fn, err = loadfile("Core/Constants.lua")
-if not fn then error("Failed to load Core/Constants.lua: " .. tostring(err)) end
+local fn, err = loadfile("Calculation/SpellDefinitions.lua")
+if not fn then error("Failed to load Calculation/SpellDefinitions.lua: " .. tostring(err)) end
 fn("PhDamage", ns)
 
-assert(loadfile("Data/TBC/Profile.lua"))("PhDamage", ns)
-ns.Engine = {}
+assert(loadfile("ClientProfiles/TBCAnniversary/Profile.lua"))("PhDamage", ns)
+ns.Calculation = {}
 
 -------------------------------------------------------------------------------
--- Load StateCollector.lua into ns
+-- Load PlayerStateReader.lua into ns
 -------------------------------------------------------------------------------
-local scFn, scErr = loadfile("Core/StateCollector.lua")
-if not scFn then error("Failed to load Core/StateCollector.lua: " .. tostring(scErr)) end
+local scFn, scErr = loadfile("Runtime/PlayerStateReader.lua")
+if not scFn then error("Failed to load Runtime/PlayerStateReader.lua: " .. tostring(scErr)) end
 scFn("PhDamage", ns)
 
-local StateCollector = ns.StateCollector
+local PlayerStateReader = ns.PlayerStateReader
 
 -------------------------------------------------------------------------------
 -- Helper: reset mock state between tests
@@ -118,7 +118,7 @@ end
 -------------------------------------------------------------------------------
 -- Tests
 -------------------------------------------------------------------------------
-describe("StateCollector.CollectTalents", function()
+describe("PlayerStateReader.CollectTalents", function()
     before_each(function()
         resetMocks()
     end)
@@ -139,7 +139,7 @@ describe("StateCollector.CollectTalents", function()
         setTalent(1, 3, "Improved Life Tap", 2, 2)
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         -- Should use the TalentMap key (1:7), not the API position (1:3)
         assert.are.equal(2, state.talents["1:7"])
@@ -160,7 +160,7 @@ describe("StateCollector.CollectTalents", function()
         setTalent(2, 1, "Emberstorm", 5, 5)
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         assert.are.equal(2, state.talents["2:5"])
     end)
@@ -173,7 +173,7 @@ describe("StateCollector.CollectTalents", function()
         setTalent(3, 2, "Some Untracked Talent", 3, 5)
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         assert.are.equal(3, state.talents["3:2"])
     end)
@@ -191,7 +191,7 @@ describe("StateCollector.CollectTalents", function()
         setTalent(1, 1, "Suppression", 0, 5)
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         assert.is_nil(state.talents["1:1"])
         -- Also verify no raw key
@@ -229,7 +229,7 @@ describe("StateCollector.CollectTalents", function()
         setTalent(2, 4, "Improved Shadow Bolt", 5, 5)   -- tracked -> key 2:5
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         -- Tracked talents use TalentMap keys (not API indices)
         assert.are.equal(3, state.talents["1:7"])   -- Improved Corruption
@@ -269,7 +269,7 @@ describe("StateCollector.CollectTalents", function()
         setTalent(1, 2, "Arcane Focus", 2, 5)  -- same name but wrong class
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         -- Suppression is tracked (WARLOCK:1:1 -> key "1:1")
         assert.are.equal(3, state.talents["1:1"])
@@ -290,7 +290,7 @@ describe("StateCollector.CollectTalents", function()
         setTalent(3, 2, "Demonic Embrace", 5, 5)
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         -- Should use mapped key "3:1" with unclamped rank
         assert.are.equal(5, state.talents["3:1"])
@@ -303,7 +303,7 @@ describe("StateCollector.CollectTalents", function()
         mockState.numTabs = 0
 
         local state = { class = "WARLOCK", talents = {} }
-        StateCollector.CollectTalents(state)
+        PlayerStateReader.CollectTalents(state)
 
         local count = 0
         for _ in pairs(state.talents) do count = count + 1 end

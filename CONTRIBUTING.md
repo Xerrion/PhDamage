@@ -1,6 +1,6 @@
 # Contributing to PhDamage
 
-Thank you for your interest in contributing to **PhDamage** - a floating combat text replacement addon for World of Warcraft! This guide will help you get started.
+Thank you for your interest in contributing to **PhDamage** - an expected damage and healing calculator for World of Warcraft! This guide will help you get started.
 
 ## How to Contribute
 
@@ -82,10 +82,10 @@ PhDamage follows a layered architecture:
 
 | Layer | Directory | Purpose |
 |-------|-----------|---------|
-| Core | `Core/` | WoW API interaction, addon lifecycle |
-| Engine | `Engine/` | Pure Lua logic, calculations |
-| Data | `Data/` | Static data tables, configuration |
-| Presentation | `Presentation/` | UI frames, animations |
+| Addon runtime | `Runtime/` | Client API and addon lifecycle |
+| Spell calculation | `Calculation/` | Pure Lua lookup and numerical evaluation |
+| Client profiles | `ClientProfiles/` | Combat rules and spell/talent/aura catalogs |
+| Display | `Display/` | Tooltip, action-bar overlay, and diagnostics |
 
 ### Libraries
 PhDamage uses the Ace3 framework:
@@ -130,7 +130,7 @@ If `busted --verbose` fails with `module 'busted.runner' not found`, your `buste
 
 ### Manual Testing
 1. Load the addon in the target game version
-2. Attack a target dummy to verify floating combat text
+2. Inspect a known spell’s tooltip and action-bar overlay; compare the estimate with the expected value
 3. Enable Lua errors: `/console scriptErrors 1`
 4. Verify no errors in the error frame
 

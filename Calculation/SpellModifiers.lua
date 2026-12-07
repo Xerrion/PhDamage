@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- ModifierCalc.lua
+-- SpellModifiers.lua
 -- Talent and aura modifier application
 -- Pure Lua — no WoW API calls
 -------------------------------------------------------------------------------
@@ -8,15 +8,16 @@ local _, ns = ...
 
 local MOD = ns.MOD
 
-local ModifierCalc = {}
-ns.Engine.ModifierCalc = ModifierCalc
+local SpellModifiers = {}
+ns.Calculation.SpellModifiers = SpellModifiers
 
--------------------------------------------------------------------------------
--- MatchesFilter(filter, spellData, rankData, playerState)
--- Returns true if the spell matches all filter criteria (AND logic).
--- A nil filter matches everything.
--------------------------------------------------------------------------------
-function ModifierCalc.MatchesFilter(filter, spellData, rankData, playerState)
+---Return true when every specified criterion matches; a nil filter always matches.
+---@param filter? table Effect matcher such as school, spell name, or target state.
+---@param spellData table Catalog definition of the evaluated spell.
+---@param rankData table Selected rank; provides the rank-specific spell ID.
+---@param playerState table Player and target snapshot for contextual criteria.
+---@return boolean matches
+function SpellModifiers.MatchesFilter(filter, spellData, rankData, playerState)
     if not filter then
         return true
     end
@@ -224,7 +225,7 @@ end
 -- ApplyAuraEntry(entry, spellData, rankData, playerState, mods, applications)
 -- Applies effects and talentAmplify from a single active aura entry.
 --
--- applications carries the stack count produced by StateCollector.
+-- applications carries the stack count produced by PlayerStateReader.
 -- Backwards compatibility: legacy callers may pass a boolean `true` (the old
 -- shape before stacks were tracked) or nil. Both nil and true coerce to 1
 -- stack. Entries without `maxStacks` behave exactly as before (factor stays
@@ -243,7 +244,7 @@ local function ApplyAuraEntry(entry, spellData, rankData, playerState, mods, app
 
     if entry.effects then
         for _, effect in ipairs(entry.effects) do
-            if ModifierCalc.MatchesFilter(effect.filter, spellData, rankData, playerState) then
+            if SpellModifiers.MatchesFilter(effect.filter, spellData, rankData, playerState) then
                 ApplyEffect(mods, effect, 1, playerState, stackFactor)
             end
         end
@@ -255,7 +256,7 @@ local function ApplyAuraEntry(entry, spellData, rankData, playerState, mods, app
         if talentRank > 0 and entry.effects then
             for _, effect in ipairs(entry.effects) do
                 if effect.type == amp.effectType
-                        and ModifierCalc.MatchesFilter(effect.filter, spellData, rankData, playerState) then
+                        and SpellModifiers.MatchesFilter(effect.filter, spellData, rankData, playerState) then
                     local syntheticEffect = {
                         type = amp.effectType,
                         value = amp.perRank * talentRank,
@@ -268,26 +269,30 @@ local function ApplyAuraEntry(entry, spellData, rankData, playerState, mods, app
     end
 end
 
--------------------------------------------------------------------------------
--- ApplyModifiers(baseResult, spellData, playerState, talentMap, auraMap, profile)
--- Collects modifiers from talents and auras, then applies them to baseResult.
--- Returns: modifiedResult (new table), modifiers accumulator
--------------------------------------------------------------------------------
-function ModifierCalc.ApplyModifiers(baseResult, spellData, playerState, talentMap, auraMap, profile)
+---Apply active talent and aura effects to a base calculation.
+---@param baseResult table Unmodified values from BaseSpellValues, including the selected rank.
+---@param spellData table Catalog definition of the evaluated spell.
+---@param playerState table Snapshot with talent ranks, aura stacks, and stats.
+---@param talentMap table Effect descriptors keyed by class and talent key.
+---@param auraMap table Effect descriptors keyed by aura spell ID.
+---@param clientProfile? table Profile providing the fallback talent class if the snapshot has none.
+---@return table? modifiedResult Modified damage, healing, or utility values.
+---@return table modifiers Accumulated crit, hit, timing, and scaling adjustments.
+function SpellModifiers.Apply(baseResult, spellData, playerState, talentMap, auraMap, clientProfile)
     local mods = CreateModAccumulator()
     local rankData = baseResult.rankData
 
     ---------------------------------------------------------------------------
     -- 1. Talent modifiers (iterate active talents, look up in talentMap)
     ---------------------------------------------------------------------------
-    local class = playerState.class or (profile or ns.GameProfile).defaultTalentClass
+    local class = playerState.class or (clientProfile or ns.GameProfile).defaultTalentClass
     local classPrefix = (class or "") .. ":"
     for key, talentRank in pairs(playerState.talents) do
         if talentRank > 0 then
             local entry = talentMap[classPrefix .. key]
             if entry and entry.effects then
                 for _, effect in ipairs(entry.effects) do
-                    if ModifierCalc.MatchesFilter(effect.filter, spellData, rankData, playerState) then
+                    if SpellModifiers.MatchesFilter(effect.filter, spellData, rankData, playerState) then
                         ApplyEffect(mods, effect, talentRank, playerState)
                     end
                 end
@@ -314,7 +319,7 @@ function ModifierCalc.ApplyModifiers(baseResult, spellData, playerState, talentM
     ---------------------------------------------------------------------------
     -- 3. Build modified result
     ---------------------------------------------------------------------------
-    local result = ModifierCalc.BuildModifiedResult(baseResult, spellData, playerState, mods)
+    local result = SpellModifiers.BuildModifiedResult(baseResult, spellData, playerState, mods)
 
     return result, mods
 end
@@ -323,7 +328,7 @@ end
 -- BuildModifiedResult(baseResult, spellData, playerState, mods)
 -- Applies accumulated modifiers to the base result, returning a new table.
 -------------------------------------------------------------------------------
-function ModifierCalc.BuildModifiedResult(baseResult, spellData, playerState, mods)
+function SpellModifiers.BuildModifiedResult(baseResult, spellData, playerState, mods)
     local result = {}
 
     -- Copy references
@@ -367,7 +372,7 @@ function ModifierCalc.BuildModifiedResult(baseResult, spellData, playerState, mo
         return result
     end
     if spellData.spellType == "hybrid" then
-        return ModifierCalc.BuildHybridResult(baseResult, spellData, effectiveSp, mods)
+        return SpellModifiers.BuildHybridResult(baseResult, spellData, effectiveSp, mods)
     end
 
     -- Standard damage spells (direct, dot, channel)
@@ -427,7 +432,7 @@ end
 -- BuildHybridResult(baseResult, spellData, effectiveSp, mods)
 -- Handles hybrid spells (Immolate) with separate direct + DoT portions.
 -------------------------------------------------------------------------------
-function ModifierCalc.BuildHybridResult(baseResult, _spellData, effectiveSp, mods)
+function SpellModifiers.BuildHybridResult(baseResult, _spellData, effectiveSp, mods)
     if not baseResult.dotBaseDamage then
         return nil
     end

@@ -1,26 +1,25 @@
 -------------------------------------------------------------------------------
--- CritCalc.lua
+-- ExpectedSpellResult.lua
 -- Critical strike and hit chance expected value computation
 -- Pure Lua — no WoW API calls
 -------------------------------------------------------------------------------
 
 local _, ns = ...
 
-local CritCalc = {}
-ns.Engine.CritCalc = CritCalc
+local ExpectedSpellResult = {}
+ns.Calculation.ExpectedSpellResult = ExpectedSpellResult
 
 local SCHOOL_PHYSICAL = ns.SCHOOL_PHYSICAL
 
--------------------------------------------------------------------------------
--- ComputeArmorReduction(playerState, combat)
--- Calculates damage reduction from target armor.
--- Uses the active profile’s armor constants and clamps to its reduction cap.
--------------------------------------------------------------------------------
-function CritCalc.ComputeArmorReduction(playerState, combat)
+---Calculate the fractional reduction for a target with positive armor, capped by the client rules.
+---@param playerState table Attacker level and estimated targetArmor; absent armor means no reduction.
+---@param combatRules? table Profile armor constants and cap; defaults to those of the active client.
+---@return number reduction Fraction such as 0.25 for a 25% reduction.
+function ExpectedSpellResult.ComputeArmorReduction(playerState, combatRules)
     local armor = playerState.targetArmor or 0
     if armor <= 0 then return 0 end
 
-    local rules = (combat or ns.GameProfile.combat).armor
+    local rules = (combatRules or ns.GameProfile.combat).armor
     local level = playerState.level or rules.fallbackLevel
     local K = rules.levelScale * level - rules.offset
     if K <= 0 then K = 1 end
@@ -32,13 +31,15 @@ function CritCalc.ComputeArmorReduction(playerState, combat)
     return reduction
 end
 
--------------------------------------------------------------------------------
--- ApplyExpectedCrit(modifiedResult, spellData, playerState, modifiers, combat)
--- Computes expected damage factoring in crit chance, hit chance, and timing.
--- Returns a final SpellResult table.
--------------------------------------------------------------------------------
-function CritCalc.ApplyExpectedCrit(modifiedResult, spellData, playerState, modifiers, combat)
-    combat = combat or ns.GameProfile.combat
+---Apply crit, hit, avoidance, armor, and timing to the modified spell values.
+---@param modifiedResult table Intermediate values produced by SpellModifiers.
+---@param spellData table Catalog spell definition, including school, type, and crit eligibility.
+---@param playerState table Snapshot with crit, hit, haste, expertise, and target armor.
+---@param modifiers table Accumulated chance, damage, and timing adjustments from SpellModifiers.
+---@param combatRules? table Profile combat rules; defaults to those of the active client.
+---@return table result Final fields consumed by diagnostics, tooltips, and action bars.
+function ExpectedSpellResult.Calculate(modifiedResult, spellData, playerState, modifiers, combatRules)
+    combatRules = combatRules or ns.GameProfile.combat
     local isRanged = spellData.scalingType == "ranged"
     local isMelee = spellData.scalingType == "melee"
 
@@ -50,9 +51,9 @@ function CritCalc.ApplyExpectedCrit(modifiedResult, spellData, playerState, modi
     else
         hastePercent = playerState.stats.spellHaste or 0
     end
-    local hastedGCD = combat.globalCooldown / (1 + hastePercent)
-    if hastedGCD < combat.minimumGlobalCooldown then
-        hastedGCD = combat.minimumGlobalCooldown
+    local hastedGCD = combatRules.globalCooldown / (1 + hastePercent)
+    if hastedGCD < combatRules.minimumGlobalCooldown then
+        hastedGCD = combatRules.minimumGlobalCooldown
     end
 
     ---------------------------------------------------------------------------
@@ -101,9 +102,9 @@ function CritCalc.ApplyExpectedCrit(modifiedResult, spellData, playerState, modi
     ---------------------------------------------------------------------------
     local baseCritMult
     if isMelee then
-        baseCritMult = combat.meleeCritMultiplier
+        baseCritMult = combatRules.meleeCritMultiplier
     else
-        baseCritMult = combat.spellCritMultiplier
+        baseCritMult = combatRules.spellCritMultiplier
     end
     local critMultiplier = baseCritMult + modifiers.critMultBonus
 
@@ -114,22 +115,22 @@ function CritCalc.ApplyExpectedCrit(modifiedResult, spellData, playerState, modi
     local dodgeChance, parryChance = 0, 0
     if isRanged then
         hitBonus = (playerState.stats.rangedHit or 0) + modifiers.spellHitBonus
-        hitProbability = math.min(combat.maxRangedHit, 1 - combat.rangedMissRate + hitBonus)
+        hitProbability = math.min(combatRules.maxRangedHit, 1 - combatRules.rangedMissRate + hitBonus)
     elseif isMelee then
         hitBonus = (playerState.stats.meleeHit or 0) + modifiers.spellHitBonus
-        local missChance = math.max(0, combat.meleeMissRate - hitBonus)
+        local missChance = math.max(0, combatRules.meleeMissRate - hitBonus)
         -- Expertise reduces dodge and parry
-        local expertiseReduction = (playerState.stats.expertise or 0) * combat.expertiseReductionPerPoint
-        dodgeChance = math.max(0, combat.dodgeRate - expertiseReduction)
+        local expertiseReduction = (playerState.stats.expertise or 0) * combatRules.expertiseReductionPerPoint
+        dodgeChance = math.max(0, combatRules.dodgeRate - expertiseReduction)
         parryChance = 0
         if playerState.attackingFromBehind == false then
             -- Only face attacks can be parried; default (true/nil) is attacking from behind
-            parryChance = math.max(0, combat.parryRate - expertiseReduction)
+            parryChance = math.max(0, combatRules.parryRate - expertiseReduction)
         end
         hitProbability = math.max(0, 1 - missChance - dodgeChance - parryChance)
     else
         hitBonus = (playerState.stats.spellHit or 0) + modifiers.spellHitBonus
-        hitProbability = math.min(combat.maxSpellHit, 1 - combat.spellMissRate + hitBonus)
+        hitProbability = math.min(combatRules.maxSpellHit, 1 - combatRules.spellMissRate + hitBonus)
     end
     if hitProbability < 0 then
         hitProbability = 0
@@ -151,21 +152,21 @@ function CritCalc.ApplyExpectedCrit(modifiedResult, spellData, playerState, modi
     ---------------------------------------------------------------------------
     local finalResult
     if spellData.spellType == "hybrid" then
-        finalResult = CritCalc.BuildHybridResult(
+        finalResult = ExpectedSpellResult.BuildHybridResult(
             modifiedResult, spellData, critChance, critMultiplier,
-            hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combat
+            hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combatRules
         )
     elseif spellData.spellType == "direct" then
-        finalResult = CritCalc.BuildDirectResult(
+        finalResult = ExpectedSpellResult.BuildDirectResult(
             modifiedResult, spellData, critChance, critMultiplier,
-            hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combat
+            hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combatRules
         )
     else
         -- DoT / Channel
-        finalResult = CritCalc.BuildPeriodicResult(
+        finalResult = ExpectedSpellResult.BuildPeriodicResult(
             modifiedResult, spellData, critChance, critMultiplier,
             hitBonus, hitProbability, effectiveCastTime, rawCastTime,
-            hastePercent, playerState, combat
+            hastePercent, playerState, combatRules
         )
     end
 
@@ -181,9 +182,9 @@ end
 -------------------------------------------------------------------------------
 -- BuildDirectResult — final result for direct damage spells
 -------------------------------------------------------------------------------
-function CritCalc.BuildDirectResult(
+function ExpectedSpellResult.BuildDirectResult(
     modResult, spellData, critChance, critMultiplier,
-    hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combat)
+    hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combatRules)
     local totalDmg = modResult.totalDamage
     local expectedDamage = totalDmg * (1 + critChance * (critMultiplier - 1))
     local expectedWithMiss = expectedDamage * hitProbability
@@ -191,7 +192,7 @@ function CritCalc.BuildDirectResult(
     -- Armor reduction for physical damage
     local armorReduction = 0
     if spellData.school == SCHOOL_PHYSICAL and playerState then
-        armorReduction = CritCalc.ComputeArmorReduction(playerState, combat)
+        armorReduction = ExpectedSpellResult.ComputeArmorReduction(playerState, combatRules)
         expectedWithMiss = expectedWithMiss * (1 - armorReduction)
     end
 
@@ -230,10 +231,10 @@ end
 -------------------------------------------------------------------------------
 -- BuildPeriodicResult — final result for DoT and channel spells
 -------------------------------------------------------------------------------
-function CritCalc.BuildPeriodicResult(
+function ExpectedSpellResult.BuildPeriodicResult(
     modResult, spellData, critChance, critMultiplier,
     hitBonus, hitProbability, effectiveCastTime, rawCastTime,
-    hastePercent, playerState, combat)
+    hastePercent, playerState, combatRules)
     local totalDmg = modResult.totalDamage
     local tickDmg = modResult.tickDamage
 
@@ -244,7 +245,7 @@ function CritCalc.BuildPeriodicResult(
     -- Armor reduction for physical periodic damage
     local armorReduction = 0
     if spellData.school == SCHOOL_PHYSICAL and playerState then
-        armorReduction = CritCalc.ComputeArmorReduction(playerState, combat)
+        armorReduction = ExpectedSpellResult.ComputeArmorReduction(playerState, combatRules)
         expectedWithMiss = expectedWithMiss * (1 - armorReduction)
         expectedTick = expectedTick * (1 - armorReduction)
     end
@@ -301,9 +302,9 @@ end
 -------------------------------------------------------------------------------
 -- BuildHybridResult — final result for hybrid spells (Immolate)
 -------------------------------------------------------------------------------
-function CritCalc.BuildHybridResult(
+function ExpectedSpellResult.BuildHybridResult(
     modResult, spellData, critChance, critMultiplier,
-    hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combat)
+    hitBonus, hitProbability, effectiveCastTime, rawCastTime, playerState, combatRules)
     local directDmg = modResult.directDamage
     local expectedDirect = directDmg * (1 + critChance * (critMultiplier - 1))
 
@@ -315,7 +316,7 @@ function CritCalc.BuildHybridResult(
     -- Armor reduction for physical hybrid damage
     local armorReduction = 0
     if spellData.school == SCHOOL_PHYSICAL and playerState then
-        armorReduction = CritCalc.ComputeArmorReduction(playerState, combat)
+        armorReduction = ExpectedSpellResult.ComputeArmorReduction(playerState, combatRules)
         expectedWithMiss = expectedWithMiss * (1 - armorReduction)
     end
 

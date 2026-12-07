@@ -12,7 +12,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makePaladinState = bootstrap.makePaladinState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Paladin Spells", function()
 
@@ -30,7 +30,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(635, state, 1)
+            local result = SpellEvaluator.Evaluate(635, state, 1)
             assert.is_not_nil(result)
             assert.equals("Holy Light", result.spellName)
             -- avg = (42 + 51) / 2 = 46.5
@@ -41,7 +41,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(635, state)
+            local result = SpellEvaluator.Evaluate(635, state)
             assert.is_not_nil(result)
             -- avg = (2196 + 2446) / 2 = 2321
             assert.is_near(2321, result.damageAfterMods, 0.01)
@@ -51,7 +51,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 900
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(635, state)
+            local result = SpellEvaluator.Evaluate(635, state)
             -- SP bonus = 900 * 0.714 = 642.6
             -- Total = 2321 + 642.6 = 2963.6
             assert.is_near(2963.6, result.damageAfterMods, 0.01)
@@ -73,7 +73,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(19750, state, 1)
+            local result = SpellEvaluator.Evaluate(19750, state, 1)
             assert.is_not_nil(result)
             assert.equals("Flash of Light", result.spellName)
             -- avg = (67 + 77) / 2 = 72
@@ -84,7 +84,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(19750, state)
+            local result = SpellEvaluator.Evaluate(19750, state)
             assert.is_not_nil(result)
             -- avg = (458 + 513) / 2 = 485.5
             assert.is_near(485.5, result.damageAfterMods, 0.01)
@@ -94,7 +94,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 900
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(19750, state)
+            local result = SpellEvaluator.Evaluate(19750, state)
             -- SP bonus = 900 * 0.429 = 386.1
             -- Total = 485.5 + 386.1 = 871.6
             assert.is_near(871.6, result.damageAfterMods, 0.01)
@@ -121,7 +121,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(26573, state, 1)
+            local result = SpellEvaluator.Evaluate(26573, state, 1)
             assert.is_not_nil(result)
             assert.equals("Consecration", result.spellName)
             -- totalDmg = 64, perTick = 64 / 8 = 8
@@ -133,7 +133,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(26573, state)
+            local result = SpellEvaluator.Evaluate(26573, state)
             assert.is_not_nil(result)
             -- totalDmg = 512, perTick = 512 / 8 = 64
             assert.is_near(512, result.totalDmg, 0.01)
@@ -144,7 +144,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 800
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(26573, state)
+            local result = SpellEvaluator.Evaluate(26573, state)
             -- Coefficient 0.952 (TOTAL = per-tick 0.119 x 8 ticks).
             -- SP bonus = 800 * 0.952 = 761.6
             -- totalDmg = 512 + 761.6 = 1273.6
@@ -155,7 +155,7 @@ describe("Paladin Spells", function()
 
         it("has correct tick count and duration", function()
             local state = makePaladinState()
-            local result = Pipeline.Calculate(26573, state)
+            local result = SpellEvaluator.Evaluate(26573, state)
             assert.equals(8, result.numTicks)
             assert.equals(8, result.duration)
         end)
@@ -171,7 +171,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(879, state, 1)
+            local result = SpellEvaluator.Evaluate(879, state, 1)
             assert.is_not_nil(result)
             assert.equals("Exorcism", result.spellName)
             -- avg = (90 + 102) / 2 = 96
@@ -182,7 +182,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(879, state)
+            local result = SpellEvaluator.Evaluate(879, state)
             assert.is_not_nil(result)
             -- avg = (626 + 698) / 2 = 662
             assert.is_near(662, result.damageAfterMods, 0.01)
@@ -192,7 +192,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 800
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(879, state)
+            local result = SpellEvaluator.Evaluate(879, state)
             -- SP bonus = 800 * 0.429 = 343.2
             -- Total = 662 + 343.2 = 1005.2
             assert.is_near(1005.2, result.damageAfterMods, 0.01)
@@ -209,7 +209,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(24275, state, 1)
+            local result = SpellEvaluator.Evaluate(24275, state, 1)
             assert.is_not_nil(result)
             assert.equals("Hammer of Wrath", result.spellName)
             -- avg = (316 + 348) / 2 = 332
@@ -220,7 +220,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(24275, state)
+            local result = SpellEvaluator.Evaluate(24275, state)
             assert.is_not_nil(result)
             -- avg = (672 + 742) / 2 = 707
             assert.is_near(707, result.damageAfterMods, 0.01)
@@ -230,7 +230,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 800
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(24275, state)
+            local result = SpellEvaluator.Evaluate(24275, state)
             -- SP bonus = 800 * 0.429 = 343.2
             -- Total = 707 + 343.2 = 1050.2
             assert.is_near(1050.2, result.damageAfterMods, 0.01)
@@ -247,7 +247,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(2812, state, 1)
+            local result = SpellEvaluator.Evaluate(2812, state, 1)
             assert.is_not_nil(result)
             assert.equals("Holy Wrath", result.spellName)
             -- avg = (368 + 435) / 2 = 401.5
@@ -258,7 +258,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(2812, state)
+            local result = SpellEvaluator.Evaluate(2812, state)
             assert.is_not_nil(result)
             -- avg = (637 + 748) / 2 = 692.5
             assert.is_near(692.5, result.damageAfterMods, 0.01)
@@ -268,7 +268,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 800
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(2812, state)
+            local result = SpellEvaluator.Evaluate(2812, state)
             -- SP bonus = 800 * 0.286 = 228.8
             -- Total = 692.5 + 228.8 = 921.3
             assert.is_near(921.3, result.damageAfterMods, 0.01)
@@ -285,7 +285,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(20473, state, 1)
+            local result = SpellEvaluator.Evaluate(20473, state, 1)
             assert.is_not_nil(result)
             assert.equals("Holy Shock", result.spellName)
             -- avg = (277 + 299) / 2 = 288
@@ -296,7 +296,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(20473, state)
+            local result = SpellEvaluator.Evaluate(20473, state)
             assert.is_not_nil(result)
             -- avg = (721 + 779) / 2 = 750
             assert.is_near(750, result.damageAfterMods, 0.01)
@@ -306,7 +306,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 800
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(20473, state)
+            local result = SpellEvaluator.Evaluate(20473, state)
             -- SP bonus = 800 * 0.429 = 343.2
             -- Total = 750 + 343.2 = 1093.2
             assert.is_near(1093.2, result.damageAfterMods, 0.01)
@@ -323,7 +323,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(200473, state, 1)
+            local result = SpellEvaluator.Evaluate(200473, state, 1)
             assert.is_not_nil(result)
             assert.equals("Holy Shock", result.spellName)
             -- avg = (351 + 379) / 2 = 365
@@ -334,7 +334,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(200473, state)
+            local result = SpellEvaluator.Evaluate(200473, state)
             assert.is_not_nil(result)
             -- avg = (913 + 987) / 2 = 950
             assert.is_near(950, result.damageAfterMods, 0.01)
@@ -344,7 +344,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 900
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(200473, state)
+            local result = SpellEvaluator.Evaluate(200473, state)
             -- SP bonus = 900 * 0.429 = 386.1
             -- Total = 950 + 386.1 = 1336.1
             assert.is_near(1336.1, result.damageAfterMods, 0.01)
@@ -366,7 +366,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(31935, state, 1)
+            local result = SpellEvaluator.Evaluate(31935, state, 1)
             assert.is_not_nil(result)
             assert.equals("Avenger's Shield", result.spellName)
             -- avg = (270 + 330) / 2 = 300
@@ -377,7 +377,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 0
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(31935, state)
+            local result = SpellEvaluator.Evaluate(31935, state)
             assert.is_not_nil(result)
             -- avg = (494 + 602) / 2 = 548
             assert.is_near(548, result.damageAfterMods, 0.01)
@@ -387,7 +387,7 @@ describe("Paladin Spells", function()
             local state = makePaladinState()
             state.stats.spellPower[2] = 800
             state.stats.healingPower = 0
-            local result = Pipeline.Calculate(31935, state)
+            local result = SpellEvaluator.Evaluate(31935, state)
             -- SP bonus = 800 * 0.07 = 56
             -- Total = 548 + 56 = 604
             assert.is_near(604, result.damageAfterMods, 0.01)

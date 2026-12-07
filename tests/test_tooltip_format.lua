@@ -1,6 +1,6 @@
 -------------------------------------------------------------------------------
 -- test_tooltip_format.lua
--- Tests that Tooltip formatting wrappers correctly delegate to ns.Format
+-- Tests that Tooltip formatting wrappers correctly delegate to ns.ResultFormatting
 -------------------------------------------------------------------------------
 
 local bootstrap = require("tests.bootstrap")
@@ -33,16 +33,16 @@ _G.GameTooltip = {
 -- Load Format.lua + Tooltip.lua into the shared namespace
 -------------------------------------------------------------------------------
 
-local fnFmt, errFmt = loadfile("Presentation/Format.lua")
-if not fnFmt then error("Failed to load Presentation/Format.lua: " .. tostring(errFmt)) end
+local fnFmt, errFmt = loadfile("Display/ResultFormatting.lua")
+if not fnFmt then error("Failed to load Display/ResultFormatting.lua: " .. tostring(errFmt)) end
 fnFmt("PhDamage", ns)
 
-local fn, err = loadfile("Presentation/Tooltip.lua")
-if not fn then error("Failed to load Presentation/Tooltip.lua: " .. tostring(err)) end
+local fn, err = loadfile("Display/SpellTooltip.lua")
+if not fn then error("Failed to load Display/SpellTooltip.lua: " .. tostring(err)) end
 fn("PhDamage", ns)
 
-local Tooltip = ns.Tooltip
-local Format = ns.Format
+local Tooltip = ns.SpellTooltip
+local Format = ns.ResultFormatting
 
 -------------------------------------------------------------------------------
 -- Tests

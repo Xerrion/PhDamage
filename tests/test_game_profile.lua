@@ -1,6 +1,6 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
-local pipeline = ns.Engine.Pipeline
+local spellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Client data profiles", function()
     it("exposes the TBC data loaded by the current TOC as the default profile", function()
@@ -11,7 +11,7 @@ describe("Client data profiles", function()
         assert.equal(ns.AuraMap, tbc.auras)
 
         local state = bootstrap.makePlayerState()
-        assert.same(pipeline.Calculate(686, state, 1, tbc), pipeline.Calculate(686, state, 1))
+        assert.same(spellEvaluator.Evaluate(686, state, 1, tbc), spellEvaluator.Evaluate(686, state, 1))
     end)
 
     it("can calculate a distinct profile without leaking its spells, modifiers or rules into TBC", function()
@@ -42,17 +42,17 @@ describe("Client data profiles", function()
 
         local state = bootstrap.makePlayerState()
         state.stats.spellHit = 0
-        local live = pipeline.Calculate(686, state)
+        local live = spellEvaluator.Evaluate(686, state)
         state.talents["1:1"] = 1
         state.auras.player[1] = 1
-        local result = pipeline.Calculate(1, state, nil, profile)
+        local result = spellEvaluator.Evaluate(1, state, nil, profile)
         assert.is_near(0.7, result.hitProbability, 0.00001)
         assert.equal(2, result.castTime)
         assert.is_near(46.2, result.dps, 0.00001)
-        assert.same(result, pipeline.CalculateByName("TEST SPELL", state, profile))
-        assert.same({ result }, pipeline.CalculateAll(state, profile))
-        assert.is_nil(pipeline.Calculate(1, state))
-        assert.is_nil(pipeline.Calculate(686, state, nil, profile))
-        assert.same(live, pipeline.Calculate(686, state))
+        assert.same(result, spellEvaluator.EvaluateByName("TEST SPELL", state, profile))
+        assert.same({ result }, spellEvaluator.EvaluateAll(state, profile))
+        assert.is_nil(spellEvaluator.Evaluate(1, state))
+        assert.is_nil(spellEvaluator.Evaluate(686, state, nil, profile))
+        assert.same(live, spellEvaluator.Evaluate(686, state))
     end)
 end)

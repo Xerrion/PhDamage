@@ -7,7 +7,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeRogueState = bootstrap.makeRogueState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 -------------------------------------------------------------------------------
 -- Default Rogue state reference (from bootstrap):
@@ -62,7 +62,7 @@ describe("Rogue Talents", function()
         it("should increase Eviscerate damage by 15% at 3/3", function()
             local state = makeRogueState()
             state.talents["1:7"] = 3
-            local r = Pipeline.Calculate(2098, state)
+            local r = SpellEvaluator.Evaluate(2098, state)
             -- avg = 1345 * 1.15 = 1546.75
             local expectedMin = 1285 * 1.15
             local expectedMax = 1405 * 1.15
@@ -73,7 +73,7 @@ describe("Rogue Talents", function()
         it("should increase Eviscerate damage by 5% at 1/3", function()
             local state = makeRogueState()
             state.talents["1:7"] = 1
-            local r = Pipeline.Calculate(2098, state)
+            local r = SpellEvaluator.Evaluate(2098, state)
             assert.is_near(1285 * 1.05, r.minDmg, 0.1)
             assert.is_near(1405 * 1.05, r.maxDmg, 0.1)
         end)
@@ -81,7 +81,7 @@ describe("Rogue Talents", function()
         it("should not affect Sinister Strike", function()
             local state = makeRogueState()
             state.talents["1:7"] = 3
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
             assert.is_near(683.86, r.maxDmg, 0.01)
         end)
@@ -99,7 +99,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["1:6"] = 2
             state.targetCreatureType = "Humanoid"
-            local r = Pipeline.Calculate(1752, state)  -- Sinister Strike
+            local r = SpellEvaluator.Evaluate(1752, state)  -- Sinister Strike
             -- SS min * 1.02
             assert.is_near(570.857 * 1.02, r.minDmg, 0.1)
             assert.is_near(683.857 * 1.02, r.maxDmg, 0.1)
@@ -109,7 +109,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["1:6"] = 2
             state.targetCreatureType = "Beast"
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.857 * 1.02, r.minDmg, 0.1)
         end)
 
@@ -117,7 +117,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["1:6"] = 2
             state.targetCreatureType = "Undead"
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
             assert.is_near(683.86, r.maxDmg, 0.01)
         end)
@@ -125,7 +125,7 @@ describe("Rogue Talents", function()
         it("should not apply when no target creature type set", function()
             local state = makeRogueState()
             state.talents["1:6"] = 2
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
         end)
     end)
@@ -139,7 +139,7 @@ describe("Rogue Talents", function()
         it("should add 30% crit to Backstab at 3/3", function()
             local state = makeDaggerRogueState()
             state.talents["1:8"] = 3
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             -- critChance = 0.25 + 0.30 = 0.55
             assert.is_near(0.55, r.critChance, 0.001)
         end)
@@ -147,7 +147,7 @@ describe("Rogue Talents", function()
         it("should add 15% crit to Mutilate at 3/3", function()
             local state = makeDaggerRogueState()
             state.talents["1:8"] = 3
-            local r = Pipeline.Calculate(1329, state)
+            local r = SpellEvaluator.Evaluate(1329, state)
             -- critChance = 0.25 + 0.15 = 0.40
             assert.is_near(0.40, r.critChance, 0.001)
         end)
@@ -155,7 +155,7 @@ describe("Rogue Talents", function()
         it("should not affect Sinister Strike", function()
             local state = makeRogueState()
             state.talents["1:8"] = 3
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(0.25, r.critChance, 0.001)
         end)
     end)
@@ -169,7 +169,7 @@ describe("Rogue Talents", function()
         it("should increase crit multiplier by 0.30 on Sinister Strike at 5/5", function()
             local state = makeRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- critMult = 2.0 + 0.30 = 2.30
             assert.is_near(2.30, r.critMult, 0.001)
         end)
@@ -177,56 +177,56 @@ describe("Rogue Talents", function()
         it("should increase crit multiplier by 0.30 on Backstab at 5/5", function()
             local state = makeDaggerRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             assert.is_near(2.30, r.critMult, 0.001)
         end)
 
         it("should increase crit multiplier by 0.30 on Gouge at 5/5", function()
             local state = makeRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(1776, state)
+            local r = SpellEvaluator.Evaluate(1776, state)
             assert.is_near(2.30, r.critMult, 0.001)
         end)
 
         it("should increase crit multiplier by 0.30 on Ghostly Strike at 5/5", function()
             local state = makeRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(14278, state)
+            local r = SpellEvaluator.Evaluate(14278, state)
             assert.is_near(2.30, r.critMult, 0.001)
         end)
 
         it("should increase crit multiplier by 0.30 on Mutilate at 5/5", function()
             local state = makeDaggerRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(1329, state)
+            local r = SpellEvaluator.Evaluate(1329, state)
             assert.is_near(2.30, r.critMult, 0.001)
         end)
 
         it("should increase crit multiplier by 0.30 on Shiv at 5/5", function()
             local state = makeRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(5938, state)
+            local r = SpellEvaluator.Evaluate(5938, state)
             assert.is_near(2.30, r.critMult, 0.001)
         end)
 
         it("should increase crit multiplier by 0.30 on Hemorrhage at 5/5", function()
             local state = makeRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(16511, state)
+            local r = SpellEvaluator.Evaluate(16511, state)
             assert.is_near(2.30, r.critMult, 0.001)
         end)
 
         it("should increase crit multiplier by 0.12 at 2/5", function()
             local state = makeRogueState()
             state.talents["1:2"] = 2
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(2.12, r.critMult, 0.001)
         end)
 
         it("should not affect Eviscerate", function()
             local state = makeRogueState()
             state.talents["1:2"] = 5
-            local r = Pipeline.Calculate(2098, state)
+            local r = SpellEvaluator.Evaluate(2098, state)
             assert.is_near(2.0, r.critMult, 0.001)
         end)
     end)
@@ -240,7 +240,7 @@ describe("Rogue Talents", function()
         it("should increase Instant Poison damage by 20% at 5/5", function()
             local state = makeRogueState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(8679, state)  -- Instant Poison R7
+            local r = SpellEvaluator.Evaluate(8679, state)  -- Instant Poison R7
             -- min = 146 * 1.20 = 175.2, max = 194 * 1.20 = 232.8
             assert.is_near(175.2, r.minDmg, 0.1)
             assert.is_near(232.8, r.maxDmg, 0.1)
@@ -249,7 +249,7 @@ describe("Rogue Talents", function()
         it("should increase Deadly Poison damage by 20% at 5/5", function()
             local state = makeRogueState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(2823, state)  -- Deadly Poison R7
+            local r = SpellEvaluator.Evaluate(2823, state)  -- Deadly Poison R7
             -- totalDmg = 180 * 1.20 = 216
             assert.is_near(216, r.totalDmg, 0.1)
         end)
@@ -257,7 +257,7 @@ describe("Rogue Talents", function()
         it("should increase Wound Poison damage by 20% at 5/5", function()
             local state = makeRogueState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(13219, state)  -- Wound Poison R5
+            local r = SpellEvaluator.Evaluate(13219, state)  -- Wound Poison R5
             -- min = max = 65 * 1.20 = 78
             assert.is_near(78, r.minDmg, 0.1)
             assert.is_near(78, r.maxDmg, 0.1)
@@ -266,7 +266,7 @@ describe("Rogue Talents", function()
         it("should increase Envenom damage by 20% at 5/5", function()
             local state = makeRogueState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(32645, state)  -- Envenom R2
+            local r = SpellEvaluator.Evaluate(32645, state)  -- Envenom R2
             -- min = max = 1200 * 1.20 = 1440
             assert.is_near(1440, r.minDmg, 1)
             assert.is_near(1440, r.maxDmg, 1)
@@ -275,7 +275,7 @@ describe("Rogue Talents", function()
         it("should increase Instant Poison damage by 8% at 2/5", function()
             local state = makeRogueState()
             state.talents["1:15"] = 2
-            local r = Pipeline.Calculate(8679, state)
+            local r = SpellEvaluator.Evaluate(8679, state)
             assert.is_near(146 * 1.08, r.minDmg, 0.1)
             assert.is_near(194 * 1.08, r.maxDmg, 0.1)
         end)
@@ -283,7 +283,7 @@ describe("Rogue Talents", function()
         it("should not affect Sinister Strike", function()
             local state = makeRogueState()
             state.talents["1:15"] = 5
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
             assert.is_near(683.86, r.maxDmg, 0.01)
         end)
@@ -297,7 +297,7 @@ describe("Rogue Talents", function()
         it("should increase hit probability by 5% at 5/5", function()
             local state = makeRogueState()
             state.talents["2:1"] = 5
-            local r = Pipeline.Calculate(1752, state)  -- Sinister Strike
+            local r = SpellEvaluator.Evaluate(1752, state)  -- Sinister Strike
             -- missChance = max(0, 0.08 - 0.05) = 0.03
             -- dodgeChance = 0.065
             -- hitProbability = 1 - 0.03 - 0.065 = 0.905
@@ -306,7 +306,7 @@ describe("Rogue Talents", function()
 
         it("should have base hit probability of 0.855 without talent", function()
             local state = makeRogueState()
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- 1 - 0.08 - 0.065 = 0.855
             assert.is_near(0.855, r.hitProbability, 0.001)
         end)
@@ -314,7 +314,7 @@ describe("Rogue Talents", function()
         it("should increase hit probability by 3% at 3/5", function()
             local state = makeRogueState()
             state.talents["2:1"] = 3
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- missChance = max(0, 0.08 - 0.03) = 0.05
             -- hitProbability = 1 - 0.05 - 0.065 = 0.885
             assert.is_near(0.885, r.hitProbability, 0.001)
@@ -334,7 +334,7 @@ describe("Rogue Talents", function()
         it("should increase Sinister Strike damage by 6% at 3/3", function()
             local state = makeRogueState()
             state.talents["2:17"] = 3
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- SS min = 570.857 * 1.06 = 605.108
             assert.is_near(570.857 * 1.06, r.minDmg, 0.1)
             assert.is_near(683.857 * 1.06, r.maxDmg, 0.1)
@@ -343,7 +343,7 @@ describe("Rogue Talents", function()
         it("should increase Backstab damage by 6% at 3/3", function()
             local state = makeDaggerRogueState()
             state.talents["2:17"] = 3
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             assert.is_near(896.786 * 1.06, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.06, r.maxDmg, 0.1)
         end)
@@ -351,7 +351,7 @@ describe("Rogue Talents", function()
         it("should increase Eviscerate damage by 6% at 3/3", function()
             local state = makeRogueState()
             state.talents["2:17"] = 3
-            local r = Pipeline.Calculate(2098, state)
+            local r = SpellEvaluator.Evaluate(2098, state)
             -- Evis avg = 1345 * 1.06 = 1425.7
             assert.is_near(1285 * 1.06, r.minDmg, 0.1)
             assert.is_near(1405 * 1.06, r.maxDmg, 0.1)
@@ -360,7 +360,7 @@ describe("Rogue Talents", function()
         it("should not affect Hemorrhage", function()
             local state = makeRogueState()
             state.talents["2:17"] = 3
-            local r = Pipeline.Calculate(16511, state)
+            local r = SpellEvaluator.Evaluate(16511, state)
             assert.is_near(520.14, r.minDmg, 0.01)
             assert.is_near(644.44, r.maxDmg, 0.01)
         end)
@@ -375,7 +375,7 @@ describe("Rogue Talents", function()
         it("should increase Sinister Strike damage by 10% at 1/1", function()
             local state = makeRogueState()
             state.talents["2:22"] = 1
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- SS min = 570.857 * 1.10 = 627.943
             assert.is_near(570.857 * 1.10, r.minDmg, 0.1)
             assert.is_near(683.857 * 1.10, r.maxDmg, 0.1)
@@ -384,7 +384,7 @@ describe("Rogue Talents", function()
         it("should increase Backstab damage by 10% at 1/1", function()
             local state = makeDaggerRogueState()
             state.talents["2:22"] = 1
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             assert.is_near(896.786 * 1.10, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.10, r.maxDmg, 0.1)
         end)
@@ -392,7 +392,7 @@ describe("Rogue Talents", function()
         it("should increase Shiv damage by 10% at 1/1", function()
             local state = makeRogueState()
             state.talents["2:22"] = 1
-            local r = Pipeline.Calculate(5938, state)
+            local r = SpellEvaluator.Evaluate(5938, state)
             assert.is_near(472.857 * 1.10, r.minDmg, 0.1)
             assert.is_near(585.857 * 1.10, r.maxDmg, 0.1)
         end)
@@ -400,7 +400,7 @@ describe("Rogue Talents", function()
         it("should increase Gouge damage by 10% at 1/1", function()
             local state = makeRogueState()
             state.talents["2:22"] = 1
-            local r = Pipeline.Calculate(1776, state)
+            local r = SpellEvaluator.Evaluate(1776, state)
             assert.is_near(105 * 1.10, r.minDmg, 0.1)
             assert.is_near(105 * 1.10, r.maxDmg, 0.1)
         end)
@@ -408,7 +408,7 @@ describe("Rogue Talents", function()
         it("should not affect Eviscerate", function()
             local state = makeRogueState()
             state.talents["2:22"] = 1
-            local r = Pipeline.Calculate(2098, state)
+            local r = SpellEvaluator.Evaluate(2098, state)
             assert.is_near(1285, r.minDmg, 1)
             assert.is_near(1405, r.maxDmg, 1)
         end)
@@ -423,7 +423,7 @@ describe("Rogue Talents", function()
         it("should increase Backstab damage by 20% at 5/5", function()
             local state = makeDaggerRogueState()
             state.talents["3:6"] = 5
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             -- BS R10 min = 896.786 * 1.20 = 1076.143
             assert.is_near(896.786 * 1.20, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.20, r.maxDmg, 0.1)
@@ -432,7 +432,7 @@ describe("Rogue Talents", function()
         it("should increase Mutilate damage by 20% at 5/5", function()
             local state = makeDaggerRogueState()
             state.talents["3:6"] = 5
-            local r = Pipeline.Calculate(1329, state)
+            local r = SpellEvaluator.Evaluate(1329, state)
             assert.is_near(443.857 * 1.20, r.minDmg, 0.1)
             assert.is_near(530.857 * 1.20, r.maxDmg, 0.1)
         end)
@@ -440,7 +440,7 @@ describe("Rogue Talents", function()
         it("should increase Garrote damage by 20% at 5/5", function()
             local state = makeRogueState()
             state.talents["3:6"] = 5
-            local r = Pipeline.Calculate(703, state)
+            local r = SpellEvaluator.Evaluate(703, state)
             -- Garrote R8 totalDmg = 1170 * 1.20 = 1404
             assert.is_near(1170 * 1.20, r.totalDmg, 1)
         end)
@@ -448,7 +448,7 @@ describe("Rogue Talents", function()
         it("should increase Ambush damage by 20% at 5/5", function()
             local state = makeDaggerRogueState()
             state.talents["3:6"] = 5
-            local r = Pipeline.Calculate(8676, state)
+            local r = SpellEvaluator.Evaluate(8676, state)
             assert.is_near(1864.107 * 1.20, r.minDmg, 0.1)
             assert.is_near(2103.357 * 1.20, r.maxDmg, 0.1)
         end)
@@ -456,7 +456,7 @@ describe("Rogue Talents", function()
         it("should not affect Sinister Strike", function()
             local state = makeRogueState()
             state.talents["3:6"] = 5
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
             assert.is_near(683.86, r.maxDmg, 0.01)
         end)
@@ -470,7 +470,7 @@ describe("Rogue Talents", function()
         it("should add 30% crit to Ambush at 2/3", function()
             local state = makeDaggerRogueState()
             state.talents["3:8"] = 2
-            local r = Pipeline.Calculate(8676, state)
+            local r = SpellEvaluator.Evaluate(8676, state)
             -- critChance = 0.25 + 0.30 = 0.55
             assert.is_near(0.55, r.critChance, 0.001)
         end)
@@ -478,7 +478,7 @@ describe("Rogue Talents", function()
         it("should add 45% crit to Ambush at 3/3", function()
             local state = makeDaggerRogueState()
             state.talents["3:8"] = 3
-            local r = Pipeline.Calculate(8676, state)
+            local r = SpellEvaluator.Evaluate(8676, state)
             -- critChance = 0.25 + 0.45 = 0.70
             assert.is_near(0.70, r.critChance, 0.001)
         end)
@@ -486,7 +486,7 @@ describe("Rogue Talents", function()
         it("should not affect Backstab", function()
             local state = makeDaggerRogueState()
             state.talents["3:8"] = 3
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             assert.is_near(0.25, r.critChance, 0.001)
         end)
     end)
@@ -500,7 +500,7 @@ describe("Rogue Talents", function()
         it("should increase Rupture damage by 30% at 3/3", function()
             local state = makeRogueState()
             state.talents["3:14"] = 3
-            local r = Pipeline.Calculate(1943, state)
+            local r = SpellEvaluator.Evaluate(1943, state)
             -- Rupture R7 totalDmg = 1480 * 1.30 = 1924
             assert.is_near(1480 * 1.30, r.totalDmg, 1)
         end)
@@ -508,14 +508,14 @@ describe("Rogue Talents", function()
         it("should increase Rupture damage by 10% at 1/3", function()
             local state = makeRogueState()
             state.talents["3:14"] = 1
-            local r = Pipeline.Calculate(1943, state)
+            local r = SpellEvaluator.Evaluate(1943, state)
             assert.is_near(1480 * 1.10, r.totalDmg, 1)
         end)
 
         it("should not affect Sinister Strike", function()
             local state = makeRogueState()
             state.talents["3:14"] = 3
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
             assert.is_near(683.86, r.maxDmg, 0.01)
         end)
@@ -529,7 +529,7 @@ describe("Rogue Talents", function()
         it("should increase hit probability by 4% at 2/2", function()
             local state = makeRogueState()
             state.talents["3:16"] = 2
-            local r = Pipeline.Calculate(1752, state)  -- Sinister Strike
+            local r = SpellEvaluator.Evaluate(1752, state)  -- Sinister Strike
             -- missChance = max(0, 0.08 - 0.04) = 0.04
             -- dodgeChance = 0.065
             -- hitProbability = 1 - 0.04 - 0.065 = 0.895
@@ -539,7 +539,7 @@ describe("Rogue Talents", function()
         it("should increase hit probability by 2% at 1/2", function()
             local state = makeRogueState()
             state.talents["3:16"] = 1
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- missChance = max(0, 0.08 - 0.02) = 0.06
             -- hitProbability = 1 - 0.06 - 0.065 = 0.875
             assert.is_near(0.875, r.hitProbability, 0.001)
@@ -556,7 +556,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["3:9"] = 2
             state.targetHealthPercent = 30  -- Below 35%
-            local r = Pipeline.Calculate(1752, state)  -- Sinister Strike
+            local r = SpellEvaluator.Evaluate(1752, state)  -- Sinister Strike
             -- SS min = 570.857 * 1.20 = 685.029
             assert.is_near(570.857 * 1.20, r.minDmg, 0.1)
             assert.is_near(683.857 * 1.20, r.maxDmg, 0.1)
@@ -566,7 +566,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["3:9"] = 1
             state.targetHealthPercent = 20
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.857 * 1.10, r.minDmg, 0.1)
             assert.is_near(683.857 * 1.10, r.maxDmg, 0.1)
         end)
@@ -575,7 +575,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["3:9"] = 2
             state.targetHealthPercent = 50
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
             assert.is_near(683.86, r.maxDmg, 0.01)
         end)
@@ -584,7 +584,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["3:9"] = 2
             state.targetHealthPercent = 35
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
         end)
 
@@ -592,7 +592,7 @@ describe("Rogue Talents", function()
             local state = makeDaggerRogueState()
             state.talents["3:9"] = 2
             state.targetHealthPercent = 20
-            local r = Pipeline.Calculate(53, state)  -- Backstab
+            local r = SpellEvaluator.Evaluate(53, state)  -- Backstab
             assert.is_near(896.786 * 1.20, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.20, r.maxDmg, 0.1)
         end)
@@ -607,7 +607,7 @@ describe("Rogue Talents", function()
         it("should increase Backstab damage by 5% at 5/5", function()
             local state = makeDaggerRogueState()
             state.talents["3:19"] = 5
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             -- BS R10 min = 896.786 * 1.05 = 941.625
             assert.is_near(896.786 * 1.05, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.05, r.maxDmg, 0.1)
@@ -616,7 +616,7 @@ describe("Rogue Talents", function()
         it("should increase Hemorrhage damage by 5% at 5/5", function()
             local state = makeRogueState()
             state.talents["3:19"] = 5
-            local r = Pipeline.Calculate(16511, state)
+            local r = SpellEvaluator.Evaluate(16511, state)
             -- Hemo R4 min = 520.143 * 1.05 = 546.150
             assert.is_near(520.143 * 1.05, r.minDmg, 0.1)
             assert.is_near(644.443 * 1.05, r.maxDmg, 0.1)
@@ -625,7 +625,7 @@ describe("Rogue Talents", function()
         it("should increase Backstab damage by 2% at 2/5", function()
             local state = makeDaggerRogueState()
             state.talents["3:19"] = 2
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             assert.is_near(896.786 * 1.02, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.02, r.maxDmg, 0.1)
         end)
@@ -633,7 +633,7 @@ describe("Rogue Talents", function()
         it("should not affect Sinister Strike", function()
             local state = makeRogueState()
             state.talents["3:19"] = 5
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             assert.is_near(570.86, r.minDmg, 0.01)
             assert.is_near(683.86, r.maxDmg, 0.01)
         end)
@@ -648,7 +648,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["2:17"] = 3  -- Aggression +6%
             state.talents["2:22"] = 1  -- Surprise Attacks +10%
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- Total additive: 1 + 0.06 + 0.10 = 1.16
             assert.is_near(570.857 * 1.16, r.minDmg, 0.1)
             assert.is_near(683.857 * 1.16, r.maxDmg, 0.1)
@@ -658,7 +658,7 @@ describe("Rogue Talents", function()
             local state = makeDaggerRogueState()
             state.talents["3:6"] = 5   -- Opportunity +20%
             state.talents["3:19"] = 5  -- Sinister Calling +5%
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             -- Total additive: 1 + 0.20 + 0.05 = 1.25
             assert.is_near(896.786 * 1.25, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.25, r.maxDmg, 0.1)
@@ -670,7 +670,7 @@ describe("Rogue Talents", function()
             -- already counted via stats.meleeCrit.
             local state = makeDaggerRogueState()
             state.talents["1:8"] = 3  -- Puncturing Wounds +30% BS crit
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             -- critChance = 0.25 + 0.30 = 0.55
             assert.is_near(0.55, r.critChance, 0.001)
         end)
@@ -679,7 +679,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["1:7"] = 3   -- Imp Evis +15%
             state.talents["2:17"] = 3  -- Aggression +6%
-            local r = Pipeline.Calculate(2098, state)
+            local r = SpellEvaluator.Evaluate(2098, state)
             -- Total additive: 1 + 0.15 + 0.06 = 1.21
             assert.is_near(1285 * 1.21, r.minDmg, 0.1)
             assert.is_near(1405 * 1.21, r.maxDmg, 0.1)
@@ -690,7 +690,7 @@ describe("Rogue Talents", function()
             state.talents["3:6"] = 5   -- Opportunity +20%
             state.talents["2:17"] = 3  -- Aggression +6%
             state.talents["2:22"] = 1  -- Surprise Attacks +10%
-            local r = Pipeline.Calculate(53, state)
+            local r = SpellEvaluator.Evaluate(53, state)
             -- Total additive: 1 + 0.20 + 0.06 + 0.10 = 1.36
             assert.is_near(896.786 * 1.36, r.minDmg, 0.1)
             assert.is_near(1027.286 * 1.36, r.maxDmg, 0.1)
@@ -700,7 +700,7 @@ describe("Rogue Talents", function()
             local state = makeRogueState()
             state.talents["2:1"] = 5   -- Precision +5% hit
             state.talents["3:16"] = 2  -- Heightened Senses +4% hit
-            local r = Pipeline.Calculate(1752, state)
+            local r = SpellEvaluator.Evaluate(1752, state)
             -- missChance = max(0, 0.08 - 0.09) = 0
             -- hitProbability = 1 - 0 - 0.065 = 0.935
             assert.is_near(0.935, r.hitProbability, 0.001)

@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- Tooltip.lua
+-- SpellTooltip.lua
 -- Hooks GameTooltip to display expected damage/DPS for supported spells
 --
 -- Supported versions: TBC Anniversary
@@ -7,8 +7,8 @@
 
 local _, ns = ...
 
-local Tooltip = {}
-ns.Tooltip = Tooltip
+local SpellTooltip = {}
+ns.SpellTooltip = SpellTooltip
 
 -- Resolved tooltip position from config (updated by ApplySettings)
 local tooltipAnchorPoint = "TOPLEFT"
@@ -17,23 +17,23 @@ local tooltipOffsetX = 0
 local tooltipOffsetY = -4
 
 -------------------------------------------------------------------------------
--- Formatting Helpers (delegate to ns.Format, kept for backward compatibility)
+-- Formatting Helpers (delegate to ns.ResultFormatting, kept for backward compatibility)
 -------------------------------------------------------------------------------
 
-function Tooltip.FormatNumber(n)
-    return ns.Format.FormatNumber(n)
+function SpellTooltip.FormatNumber(n)
+    return ns.ResultFormatting.FormatNumber(n)
 end
 
-function Tooltip.FormatDPS(n)
-    return ns.Format.FormatDPS(n)
+function SpellTooltip.FormatDPS(n)
+    return ns.ResultFormatting.FormatDPS(n)
 end
 
-function Tooltip.GetSchoolColor(school)
-    return ns.Format.GetSchoolColor(school)
+function SpellTooltip.GetSchoolColor(school)
+    return ns.ResultFormatting.GetSchoolColor(school)
 end
 
-function Tooltip.ColorValue(text, school)
-    return ns.Format.ColorValue(text, school)
+function SpellTooltip.ColorValue(text, school)
+    return ns.ResultFormatting.ColorValue(text, school)
 end
 
 -- Cache WoW globals
@@ -130,7 +130,7 @@ end
 -------------------------------------------------------------------------------
 
 local function AddIdentityLine(r)
-    local schoolColor = ns.Format.GetSchoolColor(r.school)
+    local schoolColor = ns.ResultFormatting.GetSchoolColor(r.school)
     local name = schoolColor .. (r.spellName or "Unknown") .. COLOR_RESET
     local rank = ""
     if r.rank then
@@ -158,7 +158,7 @@ end
 local function AddValueLine(r)
     local valueLabel = GetValueLabel(r.outputType)
     local rateLabel = GetRateLabel(r.outputType)
-    local schoolColor = ns.Format.GetSchoolColor(r.school)
+    local schoolColor = ns.ResultFormatting.GetSchoolColor(r.school)
     local dmgStr = schoolColor .. FN(r.expectedDamageWithMiss) .. COLOR_RESET
     local dpsStr = COLOR_GREEN .. FD(r.dps) .. " " .. rateLabel .. COLOR_RESET
 
@@ -295,7 +295,7 @@ end
 
 local function AddBreakdownLine(r)
     local label = COLOR_LABEL .. "Breakdown:" .. COLOR_RESET .. "  "
-    local sc = ns.Format.GetSchoolColor(r.school)
+    local sc = ns.ResultFormatting.GetSchoolColor(r.school)
     local tickStr = sc .. FN(r.tickDamage or r.tickDmg or 0) .. COLOR_RESET
     local totalStr = sc .. FN(r.expectedDamageWithMiss or r.totalDmg or 0) .. COLOR_RESET
     local tickCount = r.numTicks or 0
@@ -310,7 +310,7 @@ end
 -------------------------------------------------------------------------------
 
 local function AddHybridBreakdownLines(r)
-    local sc = ns.Format.GetSchoolColor(r.school)
+    local sc = ns.ResultFormatting.GetSchoolColor(r.school)
 
     -- Direct line
     local directLabel = COLOR_LABEL .. "Direct:" .. COLOR_RESET .. "  "
@@ -382,7 +382,7 @@ end
 
 local function AddUtilityLines(r)
     AddIdentityLine(r)
-    local sc = ns.Format.GetSchoolColor(r.school)
+    local sc = ns.ResultFormatting.GetSchoolColor(r.school)
     if r.healthCost then
         AddLine(format("  %s HP %s %s mana  (%s+%s SP%s)",
             sc .. FN(r.healthCost) .. COLOR_RESET,
@@ -419,7 +419,7 @@ local function AddTooltipLines(r)
 end
 
 -------------------------------------------------------------------------------
--- Tooltip hook handler
+-- SpellTooltip hook handler
 -------------------------------------------------------------------------------
 
 local function OnTooltipSetSpell(tooltip)
@@ -431,15 +431,15 @@ local function OnTooltipSetSpell(tooltip)
     if spellID == lastTooltipSpellID then return end
 
     -- Resolve the rank-specific spellID to (baseKey, rankIndex)
-    local baseKey, rankIndex = ns.SpellResolver.Resolve(spellID)
+    local baseKey, rankIndex = ns.SpellRankLookup.ResolveSpellID(spellID)
     if not baseKey then return end
 
     -- Get current player state (uses cached snapshot, refreshed on relevant events)
-    local playerState = ns.StateCollector.GetCachedState()
+    local playerState = ns.PlayerStateReader.GetCachedState()
     if not playerState then return end
 
     -- Run the full computation pipeline for the specific rank being hovered
-    local result = ns.Engine.Pipeline.Calculate(baseKey, playerState, rankIndex)
+    local result = ns.Calculation.SpellEvaluator.Evaluate(baseKey, playerState, rankIndex)
     if not result then return end
 
     -- Mark this spellID as processed only after all guards pass
@@ -460,7 +460,7 @@ local POSITION_MAP = {
     RIGHT  = { anchor = "TOPLEFT",   relative = "TOPRIGHT",   baseX = 4,  baseY = 0  },
 }
 
-function ns.Tooltip.ApplySettings()
+function ns.SpellTooltip.ApplySettings()
     local config = ns.Addon and ns.Addon.db and ns.Addon.db.profile and ns.Addon.db.profile.tooltip
     if not config then
         config = { position = "BOTTOM", offsetX = 0, offsetY = 0 }
@@ -504,7 +504,7 @@ initFrame:SetScript("OnEvent", function(self, event)
         self:UnregisterEvent("PLAYER_LOGIN")
 
         -- Resolve shared formatting references
-        Format = ns.Format
+        Format = ns.ResultFormatting
         FN = Format.FormatNumber
         FD = Format.FormatDPS
         COLOR_GOLD  = Format.COLOR_GOLD
@@ -540,6 +540,6 @@ initFrame:SetScript("OnEvent", function(self, event)
         HookTooltip()
 
         -- Apply tooltip position settings
-        ns.Tooltip.ApplySettings()
+        ns.SpellTooltip.ApplySettings()
     end
 end)

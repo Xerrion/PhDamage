@@ -1,6 +1,6 @@
 -------------------------------------------------------------------------------
--- test_format.lua
--- Unit tests for the shared Format module (Presentation/Format.lua)
+-- test_result_formatting.lua
+-- Unit tests for the shared Format module (Display/ResultFormatting.lua)
 -------------------------------------------------------------------------------
 
 local bootstrap = require("tests.bootstrap")
@@ -10,11 +10,11 @@ local ns = bootstrap.ns
 -- Load Format.lua into the shared namespace
 -------------------------------------------------------------------------------
 
-local fn, err = loadfile("Presentation/Format.lua")
-if not fn then error("Failed to load Presentation/Format.lua: " .. tostring(err)) end
+local fn, err = loadfile("Display/ResultFormatting.lua")
+if not fn then error("Failed to load Display/ResultFormatting.lua: " .. tostring(err)) end
 fn("PhDamage", ns)
 
-local Format = ns.Format
+local Format = ns.ResultFormatting
 
 -------------------------------------------------------------------------------
 -- Tests

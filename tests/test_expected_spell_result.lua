@@ -1,17 +1,17 @@
 -------------------------------------------------------------------------------
--- test_critcalc.lua
--- Unit tests for PhDamage Engine.CritCalc
+-- test_expected_spell_result.lua
+-- Unit tests for PhDamage Engine.ExpectedSpellResult
 -------------------------------------------------------------------------------
 
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makePlayerState = bootstrap.makePlayerState
 
-describe("CritCalc", function()
+describe("ExpectedSpellResult", function()
     local playerState
-    local SpellCalc = ns.Engine.SpellCalc
-    local ModifierCalc = ns.Engine.ModifierCalc
-    local CritCalc = ns.Engine.CritCalc
+    local BaseSpellValues = ns.Calculation.BaseSpellValues
+    local SpellModifiers = ns.Calculation.SpellModifiers
+    local ExpectedSpellResult = ns.Calculation.ExpectedSpellResult
 
     before_each(function()
         playerState = makePlayerState()
@@ -20,12 +20,12 @@ describe("CritCalc", function()
     --- Helper: run the full chain ComputeBase → ApplyModifiers → ApplyExpectedCrit
     local function runFullChain(spellID, state)
         local spellData = ns.SpellData[spellID]
-        local _, rankData = SpellCalc.GetCurrentRank(spellData, state)
-        local baseResult = SpellCalc.ComputeBase(spellData, rankData, state)
-        local modResult, mods = ModifierCalc.ApplyModifiers(
+        local _, rankData = BaseSpellValues.GetCurrentRank(spellData, state)
+        local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, state)
+        local modResult, mods = SpellModifiers.Apply(
             baseResult, spellData, state, ns.TalentMap, ns.AuraMap
         )
-        local finalResult = CritCalc.ApplyExpectedCrit(modResult, spellData, state, mods)
+        local finalResult = ExpectedSpellResult.Calculate(modResult, spellData, state, mods)
         return finalResult, modResult, mods, spellData
     end
 

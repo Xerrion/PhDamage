@@ -14,8 +14,8 @@
 
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
-local SpellCalc = ns.Engine.SpellCalc
-local Pipeline = ns.Engine.Pipeline
+local BaseSpellValues = ns.Calculation.BaseSpellValues
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 describe("Per-rank coefficient overrides", function()
 
@@ -28,7 +28,7 @@ describe("Per-rank coefficient overrides", function()
     describe("Direct path (ComputeDirect)", function()
         it("Frostbolt R4 uses rank coefficient 0.706, not spell-level 0.814", function()
             local state = bootstrap.makeMageState()
-            local r = Pipeline.Calculate(116, state, 4)
+            local r = SpellEvaluator.Evaluate(116, state, 4)
             assert.is_not_nil(r)
             -- 78-87 + 1000*0.706 = 784-793
             assert.is_near(784, r.minDmg, 1)
@@ -47,7 +47,7 @@ describe("Per-rank coefficient overrides", function()
     describe("DoT path (ComputeDot)", function()
         it("Shadow Word: Pain R1 uses rank coefficient 0.4392, not spell-level 1.098", function()
             local state = bootstrap.makePriestState()
-            local r = Pipeline.Calculate(589, state, 1)
+            local r = SpellEvaluator.Evaluate(589, state, 1)
             assert.is_not_nil(r)
             -- 30 base + 1000*0.4392 = 469.2; tickDmg = 469.2/6 = 78.2
             assert.is_near(469.2, r.totalDmg, 0.01)
@@ -65,7 +65,7 @@ describe("Per-rank coefficient overrides", function()
     describe("Channel path (ComputeChannel)", function()
         it("Drain Soul R1 uses rank coefficient 1.34, not spell-level 2.145", function()
             local state = bootstrap.makePlayerState()  -- Warlock with Shadow SP=1000
-            local r = Pipeline.Calculate(1120, state, 1)
+            local r = SpellEvaluator.Evaluate(1120, state, 1)
             assert.is_not_nil(r)
             -- 55 base + 1000*1.34 = 1395; tickDmg = 1395/5 = 279
             assert.is_near(1395, r.totalDmg, 1)
@@ -83,7 +83,7 @@ describe("Per-rank coefficient overrides", function()
         it("Moonfire R3 uses rank directCoefficient 0.128 and dotCoefficient 0.444", function()
             local state = bootstrap.makeDruidState()
             -- Druid bootstrap state: Arcane SP[64]=800
-            local r = Pipeline.Calculate(8921, state, 3)
+            local r = SpellEvaluator.Evaluate(8921, state, 3)
             assert.is_not_nil(r)
             -- Direct: 30-30 + 800*0.128 = 132.4 each
             assert.is_near(132.4, r.directMin, 0.1)
@@ -103,7 +103,7 @@ describe("Per-rank coefficient overrides", function()
     describe("Fall-through to spell-level coefficient", function()
         it("Arcane Missiles R11 (no per-rank field) uses spell-level 1.43", function()
             local state = bootstrap.makeMageState()
-            local r = Pipeline.Calculate(5143, state, 11)
+            local r = SpellEvaluator.Evaluate(5143, state, 11)
             assert.is_not_nil(r)
             -- R11: 1430 base + 1000*1.43 = 2860
             assert.is_near(2860, r.totalDmg, 1)
@@ -153,7 +153,7 @@ describe("Per-rank coefficient overrides", function()
                 },
             }
 
-            local r = SpellCalc.ComputeMeleeDirect(fakeSpell, fakeSpell.ranks[1], state)
+            local r = BaseSpellValues.ComputeMeleeDirect(fakeSpell, fakeSpell.ranks[1], state)
             assert.is_not_nil(r)
             -- AP path: 100 + 1000*0.1 = 200 (NOT 100 + 1000*0.5 = 600).
             assert.is_near(200, r.totalDamage, 0.01)
@@ -189,7 +189,7 @@ describe("Per-rank coefficient overrides", function()
                 },
             }
 
-            local r = SpellCalc.ComputeMeleeDirect(fakeSpell, fakeSpell.ranks[1], state)
+            local r = BaseSpellValues.ComputeMeleeDirect(fakeSpell, fakeSpell.ranks[1], state)
             -- 100 + 1000 * 0.25 = 350
             assert.is_near(350, r.totalDamage, 0.01)
             assert.is_near(0.25, r.coefficient, 0.001)

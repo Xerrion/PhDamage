@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- Constants.lua
+-- SpellDefinitions.lua
 -- Immutable reference data: spell schools, combat ratings, modifier types
 --
 -- Supported versions: TBC Anniversary

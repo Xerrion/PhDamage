@@ -1,6 +1,6 @@
 -------------------------------------------------------------------------------
 -- test_stack_scaling.lua
--- Verifies stack-aware aura scaling: ModifierCalc multiplies aura values by
+-- Verifies stack-aware aura scaling: SpellModifiers multiplies aura values by
 -- (applications / maxStacks) for entries that declare a maxStacks field.
 --
 -- Covered auras:
@@ -22,16 +22,16 @@ local makeMageState = bootstrap.makeMageState
 local makePriestState = bootstrap.makePriestState
 local makeShamanState = bootstrap.makeShamanState
 
-local SpellCalc = ns.Engine.SpellCalc
-local ModifierCalc = ns.Engine.ModifierCalc
-local Pipeline = ns.Engine.Pipeline
+local BaseSpellValues = ns.Calculation.BaseSpellValues
+local SpellModifiers = ns.Calculation.SpellModifiers
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 -- Helper: run ApplyModifiers for Shadow Bolt (686) and return the multiplier accumulator.
 local function shadowBoltMods(state)
     local spellData = ns.SpellData[686]
     local rankData = spellData.ranks[11]
-    local baseResult = SpellCalc.ComputeBase(spellData, rankData, state)
-    local _, mods = ModifierCalc.ApplyModifiers(
+    local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, state)
+    local _, mods = SpellModifiers.Apply(
         baseResult, spellData, state, ns.TalentMap, ns.AuraMap
     )
     return mods
@@ -131,8 +131,8 @@ describe("Stack-aware aura scaling", function()
         local function fireballMods(state)
             local spellData = ns.SpellData[133]  -- Fireball R1 (any rank works for mods)
             local rankData = spellData.ranks[1]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, state)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, state)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, state, ns.TalentMap, ns.AuraMap
             )
             return mods
@@ -157,8 +157,8 @@ describe("Stack-aware aura scaling", function()
             state.auras.target[22959] = 5
             local spellData = ns.SpellData[116]  -- Frostbolt R1
             local rankData = spellData.ranks[1]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, state)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, state)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, state, ns.TalentMap, ns.AuraMap
             )
             assert.is_near(1.0, mods.damageMultiplier, 0.001)
@@ -172,8 +172,8 @@ describe("Stack-aware aura scaling", function()
         local function healingWaveMods(state)
             local spellData = ns.SpellData[331]  -- Healing Wave (any rank)
             local rankData = spellData.ranks[#spellData.ranks]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, state)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, state)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, state, ns.TalentMap, ns.AuraMap
             )
             return mods
@@ -209,8 +209,8 @@ describe("Stack-aware aura scaling", function()
         local function fireballMods(state)
             local spellData = ns.SpellData[133]
             local rankData = spellData.ranks[1]
-            local baseResult = SpellCalc.ComputeBase(spellData, rankData, state)
-            local _, mods = ModifierCalc.ApplyModifiers(
+            local baseResult = BaseSpellValues.CalculateForRank(spellData, rankData, state)
+            local _, mods = SpellModifiers.Apply(
                 baseResult, spellData, state, ns.TalentMap, ns.AuraMap
             )
             return mods
@@ -239,17 +239,17 @@ describe("Stack-aware aura scaling", function()
     end)
 
     ---------------------------------------------------------------------------
-    -- End-to-end: stack count flows through Pipeline.Calculate
+    -- End-to-end: stack count flows through SpellEvaluator.Evaluate
     ---------------------------------------------------------------------------
-    describe("End-to-end via Pipeline", function()
+    describe("End-to-end via SpellEvaluator", function()
         it("scales Shadow Bolt damage by stack count", function()
             local s1 = makePlayerState()
             s1.auras.target[17800] = 1
-            local r1 = Pipeline.Calculate(686, s1)
+            local r1 = SpellEvaluator.Evaluate(686, s1)
 
             local s5 = makePlayerState()
             s5.auras.target[17800] = 5
-            local r5 = Pipeline.Calculate(686, s5)
+            local r5 = SpellEvaluator.Evaluate(686, s5)
 
             -- Ratio between 5-stack and 1-stack damage should equal 1.20 / 1.04
             local ratio = r5.minDmg / r1.minDmg
@@ -259,11 +259,11 @@ describe("Stack-aware aura scaling", function()
         it("scales Mind Blast damage by Shadow Weaving stack count", function()
             local s1 = makePriestState()
             s1.auras.target[15258] = 1
-            local r1 = Pipeline.Calculate(8092, s1)
+            local r1 = SpellEvaluator.Evaluate(8092, s1)
 
             local s5 = makePriestState()
             s5.auras.target[15258] = 5
-            local r5 = Pipeline.Calculate(8092, s5)
+            local r5 = SpellEvaluator.Evaluate(8092, s5)
 
             local ratio = r5.minDmg / r1.minDmg
             assert.is_near(1.10 / 1.02, ratio, 0.001)

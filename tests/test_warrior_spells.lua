@@ -6,7 +6,7 @@ local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeWarriorState = bootstrap.makeWarriorState
 
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 -------------------------------------------------------------------------------
 -- Mortal Strike (baseID 12294)
@@ -22,7 +22,7 @@ describe("Warrior Spells", function()
 
         it("calculates R6 base damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(12294, state)
+            local result = SpellEvaluator.Evaluate(12294, state)
             assert.is_not_nil(result)
             assert.equals("Mortal Strike", result.spellName)
             assert.is_near(881.43, result.minDmg, 0.01)
@@ -35,7 +35,7 @@ describe("Warrior Spells", function()
             -- apBonus = 3000 / 14 * 3.3 = 707.1429
             -- min = 200 + 707.1429 + 210 = 1117.1429
             -- max = 350 + 707.1429 + 210 = 1267.1429
-            local result = Pipeline.Calculate(12294, state)
+            local result = SpellEvaluator.Evaluate(12294, state)
             assert.is_near(1117.14, result.minDmg, 0.01)
             assert.is_near(1267.14, result.maxDmg, 0.01)
         end)
@@ -47,7 +47,7 @@ describe("Warrior Spells", function()
             -- apBonus = 2000 / 14 * 2.4 = 342.8571
             -- min = 200 + 342.8571 + 210 = 752.8571
             -- max = 350 + 342.8571 + 210 = 902.8571
-            local result = Pipeline.Calculate(12294, state)
+            local result = SpellEvaluator.Evaluate(12294, state)
             assert.is_near(752.86, result.minDmg, 0.01)
             assert.is_near(902.86, result.maxDmg, 0.01)
         end)
@@ -63,7 +63,7 @@ describe("Warrior Spells", function()
 
         it("calculates R4 base damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(7384, state)
+            local result = SpellEvaluator.Evaluate(7384, state)
             assert.is_not_nil(result)
             assert.equals("Overpower", result.spellName)
             assert.is_near(706.43, result.minDmg, 0.01)
@@ -76,7 +76,7 @@ describe("Warrior Spells", function()
             -- apBonus = 3000 / 14 * 3.3 = 707.1429
             -- min = 200 + 707.1429 + 35 = 942.1429
             -- max = 350 + 707.1429 + 35 = 1092.1429
-            local result = Pipeline.Calculate(7384, state)
+            local result = SpellEvaluator.Evaluate(7384, state)
             assert.is_near(942.14, result.minDmg, 0.01)
             assert.is_near(1092.14, result.maxDmg, 0.01)
         end)
@@ -92,7 +92,7 @@ describe("Warrior Spells", function()
 
         it("calculates R6 base damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(1464, state)
+            local result = SpellEvaluator.Evaluate(1464, state)
             assert.is_not_nil(result)
             assert.equals("Slam", result.spellName)
             assert.is_near(811.43, result.minDmg, 0.01)
@@ -101,7 +101,7 @@ describe("Warrior Spells", function()
 
         it("has cast time of 1.5 seconds", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(1464, state)
+            local result = SpellEvaluator.Evaluate(1464, state)
             assert.is_near(1.5, result.castTime, 0.01)
         end)
 
@@ -111,7 +111,7 @@ describe("Warrior Spells", function()
             -- apBonus = 3000 / 14 * 3.3 = 707.1429
             -- min = 200 + 707.1429 + 140 = 1047.1429
             -- max = 350 + 707.1429 + 140 = 1197.1429
-            local result = Pipeline.Calculate(1464, state)
+            local result = SpellEvaluator.Evaluate(1464, state)
             assert.is_near(1047.14, result.minDmg, 0.01)
             assert.is_near(1197.14, result.maxDmg, 0.01)
         end)
@@ -126,7 +126,7 @@ describe("Warrior Spells", function()
 
         it("calculates R7 base damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(6343, state)
+            local result = SpellEvaluator.Evaluate(6343, state)
             assert.is_not_nil(result)
             assert.equals("Thunder Clap", result.spellName)
             assert.is_near(123, result.minDmg, 0.01)
@@ -136,7 +136,7 @@ describe("Warrior Spells", function()
         it("is not affected by AP changes", function()
             local state = makeWarriorState()
             state.stats.attackPower = 3000
-            local result = Pipeline.Calculate(6343, state)
+            local result = SpellEvaluator.Evaluate(6343, state)
             assert.is_near(123, result.minDmg, 0.01)
             assert.is_near(123, result.maxDmg, 0.01)
         end)
@@ -151,7 +151,7 @@ describe("Warrior Spells", function()
 
         it("calculates R7 base damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(5308, state)
+            local result = SpellEvaluator.Evaluate(5308, state)
             assert.is_not_nil(result)
             assert.equals("Execute", result.spellName)
             assert.is_near(925, result.minDmg, 0.01)
@@ -161,7 +161,7 @@ describe("Warrior Spells", function()
         it("is not affected by AP changes", function()
             local state = makeWarriorState()
             state.stats.attackPower = 3000
-            local result = Pipeline.Calculate(5308, state)
+            local result = SpellEvaluator.Evaluate(5308, state)
             assert.is_near(925, result.minDmg, 0.01)
             assert.is_near(925, result.maxDmg, 0.01)
         end)
@@ -176,7 +176,7 @@ describe("Warrior Spells", function()
 
         it("calculates R6 base damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(23881, state)
+            local result = SpellEvaluator.Evaluate(23881, state)
             assert.is_not_nil(result)
             assert.equals("Bloodthirst", result.spellName)
             assert.is_near(900, result.minDmg, 0.01)
@@ -187,7 +187,7 @@ describe("Warrior Spells", function()
             local state = makeWarriorState()
             state.stats.attackPower = 3000
             -- 3000 * 0.45 = 1350
-            local result = Pipeline.Calculate(23881, state)
+            local result = SpellEvaluator.Evaluate(23881, state)
             assert.is_near(1350, result.minDmg, 0.01)
             assert.is_near(1350, result.maxDmg, 0.01)
         end)
@@ -196,7 +196,7 @@ describe("Warrior Spells", function()
             local state = makeWarriorState()
             state.stats.mainHandWeaponDmgMin = 500
             state.stats.mainHandWeaponDmgMax = 700
-            local result = Pipeline.Calculate(23881, state)
+            local result = SpellEvaluator.Evaluate(23881, state)
             -- Still 2000 * 0.45 = 900
             assert.is_near(900, result.minDmg, 0.01)
             assert.is_near(900, result.maxDmg, 0.01)
@@ -213,7 +213,7 @@ describe("Warrior Spells", function()
 
         it("calculates R1 base damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(1680, state)
+            local result = SpellEvaluator.Evaluate(1680, state)
             assert.is_not_nil(result)
             assert.equals("Whirlwind", result.spellName)
             assert.is_near(671.43, result.minDmg, 0.01)
@@ -226,7 +226,7 @@ describe("Warrior Spells", function()
             -- apBonus = 3000 / 14 * 3.3 = 707.1429
             -- min = 200 + 707.1429 + 0 = 907.1429
             -- max = 350 + 707.1429 + 0 = 1057.1429
-            local result = Pipeline.Calculate(1680, state)
+            local result = SpellEvaluator.Evaluate(1680, state)
             assert.is_near(907.14, result.minDmg, 0.01)
             assert.is_near(1057.14, result.maxDmg, 0.01)
         end)
@@ -248,7 +248,7 @@ describe("Warrior Spells", function()
 
         it("calculates R8 total DoT damage", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(772, state)
+            local result = SpellEvaluator.Evaluate(772, state)
             assert.is_not_nil(result)
             assert.equals("Rend", result.spellName)
             assert.is_near(223.05, result.totalDmg, 0.01)
@@ -262,13 +262,13 @@ describe("Warrior Spells", function()
             --          = 182 + 0.05201 * 1046.4286
             --          = 182 + 54.4248
             --          = 236.42
-            local result = Pipeline.Calculate(772, state)
+            local result = SpellEvaluator.Evaluate(772, state)
             assert.is_near(236.42, result.totalDmg, 0.01)
         end)
 
         it("has tick damage equal to totalDmg / numTicks", function()
             local state = makeWarriorState()
-            local result = Pipeline.Calculate(772, state)
+            local result = SpellEvaluator.Evaluate(772, state)
             if result.numTicks and result.numTicks > 0 then
                 assert.is_near(result.totalDmg / result.numTicks, result.tickDmg, 0.01)
             end

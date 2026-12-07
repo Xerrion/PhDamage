@@ -1,20 +1,20 @@
 -------------------------------------------------------------------------------
--- SpellCalc.lua
+-- BaseSpellValues.lua
 -- Base damage computation: raw damage + spell power contribution
 -- Pure Lua — no WoW API calls
 -------------------------------------------------------------------------------
 
 local _, ns = ...
 
-local SpellCalc = {}
-ns.Engine.SpellCalc = SpellCalc
+local BaseSpellValues = {}
+ns.Calculation.BaseSpellValues = BaseSpellValues
 
--------------------------------------------------------------------------------
--- GetCurrentRank(spellData, playerState)
--- Returns the highest rank the player can use based on level.
--- Returns: rankNumber, rankData  (or nil, nil if no rank qualifies)
--------------------------------------------------------------------------------
-function SpellCalc.GetCurrentRank(spellData, playerState)
+---Choose the highest rank whose required level is at or below the player’s level.
+---@param spellData table Catalog spell definition, with ranks keyed by rank number (gaps are allowed).
+---@param playerState table Player snapshot; this lookup only reads level.
+---@return number? rankIndex Eligible rank number, or nil.
+---@return table? rankData That rank’s catalog entry, or nil.
+function BaseSpellValues.GetCurrentRank(spellData, playerState)
     local bestRank, bestData = nil, nil
 
     -- pairs used intentionally: handles sparse rank tables gracefully
@@ -30,39 +30,43 @@ function SpellCalc.GetCurrentRank(spellData, playerState)
     return bestRank, bestData
 end
 
--------------------------------------------------------------------------------
--- ComputeBase(spellData, rankData, playerState)
--- Computes raw damage values before talent/aura modifiers.
--- Returns an intermediate result table.
--------------------------------------------------------------------------------
-function SpellCalc.ComputeBase(spellData, rankData, playerState, combat)
+---Calculate base values for the rank before talents, auras, crit, hit, or armor.
+---@param spellData table Catalog definition: spell type, scaling type, school, and default coefficients.
+---@param rankData table Selected rank: base values and optional per-rank overrides.
+---@param playerState table Player snapshot providing spell power, attack power, and weapon stats.
+---@param combatRules? table Profile weapon scaling rules; defaults to those of the active client.
+---@return table? baseResult Intermediate values for the modifier step, or nil for an unsupported spell type.
+function BaseSpellValues.CalculateForRank(spellData, rankData, playerState, combatRules)
     local spellType = spellData.spellType
 
     if spellType == "direct" then
-        return SpellCalc.ComputeDirect(spellData, rankData, playerState, combat)
+        return BaseSpellValues.ComputeDirect(spellData, rankData, playerState, combatRules)
     elseif spellType == "dot" then
-        return SpellCalc.ComputeDot(spellData, rankData, playerState, combat)
+        return BaseSpellValues.ComputeDot(spellData, rankData, playerState, combatRules)
     elseif spellType == "hybrid" then
-        return SpellCalc.ComputeHybrid(spellData, rankData, playerState)
+        return BaseSpellValues.ComputeHybrid(spellData, rankData, playerState)
     elseif spellType == "channel" then
-        return SpellCalc.ComputeChannel(spellData, rankData, playerState)
+        return BaseSpellValues.ComputeChannel(spellData, rankData, playerState)
     elseif spellType == "utility" then
-        return SpellCalc.ComputeUtility(spellData, rankData, playerState)
+        return BaseSpellValues.ComputeUtility(spellData, rankData, playerState)
     end
 
     return nil
 end
 
--------------------------------------------------------------------------------
--- ComputeDirect — direct damage spells (Shadow Bolt, etc.)
--------------------------------------------------------------------------------
-function SpellCalc.ComputeDirect(spellData, rankData, playerState, combat)
+---Compute the base amount for a direct spell, delegating attack-power scaling when needed.
+---@param spellData table Catalog spell definition.
+---@param rankData table Selected rank with base values and optional overrides.
+---@param playerState table Current spell power, attack power, and/or weapon snapshot.
+---@param combatRules? table Profile weapon scaling rules; defaults to those of the active client.
+---@return table baseResult Unmodified spell values.
+function BaseSpellValues.ComputeDirect(spellData, rankData, playerState, combatRules)
     local avgBase = (rankData.minDmg + rankData.maxDmg) / 2
 
     if spellData.scalingType == "ranged" then
-        return SpellCalc.ComputeRangedDirect(spellData, rankData, playerState, avgBase)
+        return BaseSpellValues.ComputeRangedDirect(spellData, rankData, playerState, avgBase)
     elseif spellData.scalingType == "melee" then
-        return SpellCalc.ComputeMeleeDirect(spellData, rankData, playerState, combat)
+        return BaseSpellValues.ComputeMeleeDirect(spellData, rankData, playerState, combatRules)
     end
 
     local sp = playerState.stats.spellPower[spellData.school] or 0
@@ -86,11 +90,13 @@ function SpellCalc.ComputeDirect(spellData, rankData, playerState, combat)
     }
 end
 
--------------------------------------------------------------------------------
--- ComputeRangedDirect — ranged direct damage (Arcane Shot, Steady Shot, etc.)
--- Handles both simple RAP scaling and weapon-based formulas.
--------------------------------------------------------------------------------
-function SpellCalc.ComputeRangedDirect(spellData, rankData, playerState, avgBase)
+---Calculate ranged base damage before hit or crit.
+---@param spellData table Catalog spell definition.
+---@param rankData table Rank min/max damage and optional coefficient.
+---@param playerState table Ranged attack power and weapon damage.
+---@param avgBase number Average of the rank’s minimum and maximum damage.
+---@return table baseResult Unmodified spell values.
+function BaseSpellValues.ComputeRangedDirect(spellData, rankData, playerState, avgBase)
     local rap = playerState.stats.rangedAttackPower or 0
     -- Per-rank override: rank.coefficient takes precedence over spellData.coefficient.
     -- Allows individual ranks to use different RAP coefficients.
@@ -127,25 +133,24 @@ function SpellCalc.ComputeRangedDirect(spellData, rankData, playerState, avgBase
     }
 end
 
--------------------------------------------------------------------------------
--- ComputeMeleeDirect — melee direct damage (weapon strikes, AP-based, flat)
--- Three sub-types:
---   1. weaponDamage=true: weapon + normalized AP + flat bonus
---   2. apCoefficient: AP * coefficient (Bloodthirst-style)
---   3. neither: flat min/max from rank data (Thunder Clap-style)
--------------------------------------------------------------------------------
-function SpellCalc.ComputeMeleeDirect(spellData, rankData, playerState, combat)
+---Compute a melee strike using weapon damage, an AP coefficient, or flat base damage.
+---@param spellData table Catalog spell definition.
+---@param rankData table Selected rank with base values and optional overrides.
+---@param playerState table Current spell power, attack power, and/or weapon snapshot.
+---@param combatRules? table Profile weapon scaling rules; defaults to those of the active client.
+---@return table baseResult Unmodified spell values.
+function BaseSpellValues.ComputeMeleeDirect(spellData, rankData, playerState, combatRules)
     local stats = playerState.stats
     local ap = stats.attackPower or 0
 
     if spellData.weaponDamage then
-        combat = combat or ns.GameProfile.combat
+        combatRules = combatRules or ns.GameProfile.combat
         -- Type 1: Weapon strike — weapon damage + normalized AP + flat bonus
         local normalizedSpeed = spellData.normalizedSpeed
-            or combat.normalizedWeaponSpeed[stats.mainHandWeaponType] or combat.defaultWeaponSpeed
+            or combatRules.normalizedWeaponSpeed[stats.mainHandWeaponType] or combatRules.defaultWeaponSpeed
         local weaponMin = stats.mainHandWeaponDmgMin or 0
         local weaponMax = stats.mainHandWeaponDmgMax or 0
-        local apBonus = ap / combat.attackPowerPerDps * normalizedSpeed
+        local apBonus = ap / combatRules.attackPowerPerDps * normalizedSpeed
         local flatBonus = rankData.minDmg or 0
         local weaponMult = spellData.weaponMultiplier or 1.0
 
@@ -212,10 +217,13 @@ function SpellCalc.ComputeMeleeDirect(spellData, rankData, playerState, combat)
     end
 end
 
--------------------------------------------------------------------------------
--- ComputeDot — periodic damage spells (Corruption, Curse of Agony, etc.)
--------------------------------------------------------------------------------
-function SpellCalc.ComputeDot(spellData, rankData, playerState, combat)
+---Compute raw damage per tick and over the full duration, before periodic damage modifiers.
+---@param spellData table Catalog spell definition.
+---@param rankData table Selected rank with base values and optional overrides.
+---@param playerState table Current spell power, attack power, and/or weapon snapshot.
+---@param combatRules? table Profile weapon scaling rules; defaults to those of the active client.
+---@return table baseResult Unmodified spell values.
+function BaseSpellValues.ComputeDot(spellData, rankData, playerState, combatRules)
     local scalingPower
     if spellData.scalingType == "ranged" then
         scalingPower = playerState.stats.rangedAttackPower or 0
@@ -228,11 +236,11 @@ function SpellCalc.ComputeDot(spellData, rankData, playerState, combat)
         local baseDmg = rankData.totalDmg or 0
         -- For melee bleeds with weapon scaling (like Rend)
         if spellData.weaponDotCoefficient then
-            combat = combat or ns.GameProfile.combat
+            combatRules = combatRules or ns.GameProfile.combat
             local weaponAvg = ((playerState.stats.mainHandWeaponDmgMin or 0)
                 + (playerState.stats.mainHandWeaponDmgMax or 0)) / 2
-            local normalizedDmg = weaponAvg
-                + ap / combat.attackPowerPerDps * (playerState.stats.mainHandWeaponSpeed or combat.defaultWeaponSpeed)
+            local weaponSpeed = playerState.stats.mainHandWeaponSpeed or combatRules.defaultWeaponSpeed
+            local normalizedDmg = weaponAvg + ap / combatRules.attackPowerPerDps * weaponSpeed
             baseDmg = baseDmg + spellData.weaponDotCoefficient * (rankData.numTicks or 1) * normalizedDmg
         end
         local spBonus = ap * coefficient
@@ -278,10 +286,12 @@ function SpellCalc.ComputeDot(spellData, rankData, playerState, combat)
     }
 end
 
--------------------------------------------------------------------------------
--- ComputeHybrid — spells with both direct + DoT portions (Immolate)
--------------------------------------------------------------------------------
-function SpellCalc.ComputeHybrid(spellData, rankData, playerState)
+---Calculate the direct and periodic portions independently before modifiers.
+---@param spellData table Catalog spell definition.
+---@param rankData table Rank base values for the direct hit and ticks.
+---@param playerState table Relevant spell power and attack power.
+---@return table baseResult Unmodified spell values.
+function BaseSpellValues.ComputeHybrid(spellData, rankData, playerState)
     local scalingPower
     if spellData.scalingType == "ranged" then
         scalingPower = playerState.stats.rangedAttackPower or 0
@@ -336,10 +346,12 @@ function SpellCalc.ComputeHybrid(spellData, rankData, playerState)
     }
 end
 
--------------------------------------------------------------------------------
--- ComputeChannel — channeled damage spells (Drain Life, Drain Soul, etc.)
--------------------------------------------------------------------------------
-function SpellCalc.ComputeChannel(spellData, rankData, playerState)
+---Calculate the base output per tick and over a full channel.
+---@param spellData table Catalog spell definition.
+---@param rankData table Rank base values, tick count, and optional coefficient.
+---@param playerState table Relevant spell power and attack power.
+---@return table baseResult Unmodified spell values.
+function BaseSpellValues.ComputeChannel(spellData, rankData, playerState)
     local scalingPower
     if spellData.scalingType == "ranged" then
         scalingPower = playerState.stats.rangedAttackPower or 0
@@ -371,10 +383,12 @@ function SpellCalc.ComputeChannel(spellData, rankData, playerState)
     }
 end
 
--------------------------------------------------------------------------------
--- ComputeUtility — resource conversion spells (Life Tap)
--------------------------------------------------------------------------------
-function SpellCalc.ComputeUtility(spellData, rankData, playerState)
+---Calculate a utility spell’s resource cost and gain.
+---@param spellData table Catalog spell definition.
+---@param rankData table Rank resource cost/gain and optional coefficient.
+---@param playerState table Spell power used by the utility spell.
+---@return table baseResult Unmodified spell values.
+function BaseSpellValues.ComputeUtility(spellData, rankData, playerState)
     local scalingPower
     if spellData.scalingType == "ranged" then
         scalingPower = playerState.stats.rangedAttackPower or 0

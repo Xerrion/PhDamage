@@ -7,7 +7,7 @@
 local bootstrap = require("tests.bootstrap")
 local ns = bootstrap.ns
 local makeShamanState = bootstrap.makeShamanState
-local Pipeline = ns.Engine.Pipeline
+local SpellEvaluator = ns.Calculation.SpellEvaluator
 
 -------------------------------------------------------------------------------
 -- Default Shaman state reference (from bootstrap):
@@ -58,31 +58,31 @@ describe("Shaman Talents", function()
 
         it("should increase Lightning Bolt crit by 5% at 5/5", function()
             local baseState = makeShamanState()
-            local baseResult = Pipeline.Calculate(403, baseState)
+            local baseResult = SpellEvaluator.Evaluate(403, baseState)
 
             local state = makeShamanState()
             state.talents["1:2"] = 5
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.critChance + 0.05, result.critChance, 0.001)
         end)
 
         it("should increase Chain Lightning crit by 5% at 5/5", function()
-            local baseResult = Pipeline.Calculate(421, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(421, makeShamanState())
 
             local state = makeShamanState()
             state.talents["1:2"] = 5
-            local result = Pipeline.Calculate(421, state)
+            local result = SpellEvaluator.Evaluate(421, state)
 
             assert.is_near(baseResult.critChance + 0.05, result.critChance, 0.001)
         end)
 
         it("should not affect Earth Shock crit", function()
-            local baseResult = Pipeline.Calculate(8042, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(8042, makeShamanState())
 
             local state = makeShamanState()
             state.talents["1:2"] = 5
-            local result = Pipeline.Calculate(8042, state)
+            local result = SpellEvaluator.Evaluate(8042, state)
 
             assert.is_near(baseResult.critChance, result.critChance, 0.001)
         end)
@@ -96,7 +96,7 @@ describe("Shaman Talents", function()
         it("should increase Lightning Bolt damage by 5% at 5/5", function()
             local state = makeShamanState()
             state.talents["1:3"] = 5
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             -- Base: min=1206.2, max=1287.2
             -- With 5/5: * (1 + 0.05) = 1.05
             assert.is_near(1206.2 * 1.05, r.minDmg, 0.1)
@@ -106,7 +106,7 @@ describe("Shaman Talents", function()
         it("should increase Earth Shock damage by 5% at 5/5", function()
             local state = makeShamanState()
             state.talents["1:3"] = 5
-            local r = Pipeline.Calculate(8042, state)
+            local r = SpellEvaluator.Evaluate(8042, state)
             -- Base: min=966.8, max=1000.8
             assert.is_near(966.8 * 1.05, r.minDmg, 0.1)
             assert.is_near(1000.8 * 1.05, r.maxDmg, 0.1)
@@ -115,7 +115,7 @@ describe("Shaman Talents", function()
         it("should not affect Healing Wave damage", function()
             local state = makeShamanState()
             state.talents["1:3"] = 5
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- Healing Wave should be unaffected (it's a heal, not in the filter)
             assert.is_near(2819.6, r.minDmg, 0.1)
             assert.is_near(3121.6, r.maxDmg, 0.1)
@@ -128,11 +128,11 @@ describe("Shaman Talents", function()
     describe("Elemental Fury", function()
 
         it("should increase crit multiplier from 1.5 to 2.0 on Lightning Bolt", function()
-            local baseResult = Pipeline.Calculate(403, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(403, makeShamanState())
 
             local state = makeShamanState()
             state.talents["1:5"] = 1
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(1.5, baseResult.critMult, 0.001)
             assert.is_near(2.0, result.critMult, 0.001)
@@ -141,14 +141,14 @@ describe("Shaman Talents", function()
         it("should increase crit multiplier on Earth Shock", function()
             local state = makeShamanState()
             state.talents["1:5"] = 1
-            local r = Pipeline.Calculate(8042, state)
+            local r = SpellEvaluator.Evaluate(8042, state)
             assert.is_near(2.0, r.critMult, 0.001)
         end)
 
         it("should increase crit multiplier on Healing Wave", function()
             local state = makeShamanState()
             state.talents["1:5"] = 1
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- No filter → applies to all spells including heals
             assert.is_near(2.0, r.critMult, 0.001)
         end)
@@ -162,7 +162,7 @@ describe("Shaman Talents", function()
         it("should reduce Lightning Bolt cast time by 0.5s at 5/5", function()
             local state = makeShamanState()
             state.talents["1:11"] = 5
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             -- castTime = 2.5 - 5*0.1 = 2.0
             assert.is_near(2.0, r.castTime, 0.01)
         end)
@@ -170,7 +170,7 @@ describe("Shaman Talents", function()
         it("should reduce Chain Lightning cast time by 0.5s at 5/5", function()
             local state = makeShamanState()
             state.talents["1:11"] = 5
-            local r = Pipeline.Calculate(421, state)
+            local r = SpellEvaluator.Evaluate(421, state)
             -- castTime = 2.0 - 5*0.1 = 1.5
             assert.is_near(1.5, r.castTime, 0.01)
         end)
@@ -178,8 +178,8 @@ describe("Shaman Talents", function()
         it("should not affect Healing Wave cast time", function()
             local state = makeShamanState()
             state.talents["1:11"] = 5
-            local r = Pipeline.Calculate(331, state)
-            local rBase = Pipeline.Calculate(331, makeShamanState())
+            local r = SpellEvaluator.Evaluate(331, state)
+            local rBase = SpellEvaluator.Evaluate(331, makeShamanState())
             assert.is_near(rBase.castTime, r.castTime, 0.01)
         end)
     end)
@@ -190,21 +190,21 @@ describe("Shaman Talents", function()
     describe("Elemental Precision", function()
 
         it("should increase spell hit by 6% at 3/3", function()
-            local baseResult = Pipeline.Calculate(403, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(403, makeShamanState())
 
             local state = makeShamanState()
             state.talents["1:18"] = 3
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.hitChance + 0.06, result.hitChance, 0.001)
         end)
 
         it("should increase spell hit by 2% at 1/3", function()
-            local baseResult = Pipeline.Calculate(403, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(403, makeShamanState())
 
             local state = makeShamanState()
             state.talents["1:18"] = 1
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.hitChance + 0.02, result.hitChance, 0.001)
         end)
@@ -240,7 +240,7 @@ describe("Shaman Talents", function()
         it("should add 30% of AP as spell power at 3/3 on Lightning Bolt", function()
             local state = makeShamanState()
             state.talents["2:19"] = 3
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             -- AP = 2000, bonus SP = 2000 * 0.30 = 600
             -- Effective SP = 800 + 600 = 1400
             -- SP bonus = 1400 * 0.794 = 1111.6
@@ -252,7 +252,7 @@ describe("Shaman Talents", function()
         it("should add 10% of AP as spell power at 1/3 on Lightning Bolt", function()
             local state = makeShamanState()
             state.talents["2:19"] = 1
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             -- AP = 2000, bonus SP = 2000 * 0.10 = 200
             -- Effective SP = 800 + 200 = 1000
             -- SP bonus = 1000 * 0.794 = 794
@@ -264,7 +264,7 @@ describe("Shaman Talents", function()
         it("should also affect Healing Wave", function()
             local state = makeShamanState()
             state.talents["2:19"] = 3
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- AP = 2000, bonus SP = 600
             -- Effective SP = 800 + 600 = 1400
             -- SP bonus = 1400 * 0.857 = 1199.8
@@ -304,7 +304,7 @@ describe("Shaman Talents", function()
         it("should reduce Healing Wave cast time by 0.5s at 5/5", function()
             local state = makeShamanState()
             state.talents["3:4"] = 5
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- castTime = 3.0 - 5*0.1 = 2.5
             assert.is_near(2.5, r.castTime, 0.01)
         end)
@@ -312,7 +312,7 @@ describe("Shaman Talents", function()
         it("should reduce Healing Wave cast time by 0.3s at 3/5", function()
             local state = makeShamanState()
             state.talents["3:4"] = 3
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- castTime = 3.0 - 3*0.1 = 2.7
             assert.is_near(2.7, r.castTime, 0.01)
         end)
@@ -320,8 +320,8 @@ describe("Shaman Talents", function()
         it("should not affect Lesser Healing Wave cast time", function()
             local state = makeShamanState()
             state.talents["3:4"] = 5
-            local r = Pipeline.Calculate(8004, state)
-            local rBase = Pipeline.Calculate(8004, makeShamanState())
+            local r = SpellEvaluator.Evaluate(8004, state)
+            local rBase = SpellEvaluator.Evaluate(8004, makeShamanState())
             assert.is_near(rBase.castTime, r.castTime, 0.01)
         end)
     end)
@@ -334,7 +334,7 @@ describe("Shaman Talents", function()
         it("should increase Healing Wave by 10% at 5/5", function()
             local state = makeShamanState()
             state.talents["3:10"] = 5
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- HW base: min=2819.6, max=3121.6
             -- With 5/5: * (1 + 0.10) = 1.10
             assert.is_near(2819.6 * 1.10, r.minDmg, 1)
@@ -344,7 +344,7 @@ describe("Shaman Talents", function()
         it("should increase Lesser Healing Wave by 10% at 5/5", function()
             local state = makeShamanState()
             state.talents["3:10"] = 5
-            local r = Pipeline.Calculate(8004, state)
+            local r = SpellEvaluator.Evaluate(8004, state)
             -- LHW base: min=1394.2, max=1541.2
             assert.is_near(1394.2 * 1.10, r.minDmg, 1)
             assert.is_near(1541.2 * 1.10, r.maxDmg, 1)
@@ -353,7 +353,7 @@ describe("Shaman Talents", function()
         it("should not affect Lightning Bolt damage", function()
             local state = makeShamanState()
             state.talents["3:10"] = 5
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             assert.is_near(1206.2, r.minDmg, 0.1)
             assert.is_near(1287.2, r.maxDmg, 0.1)
         end)
@@ -365,41 +365,41 @@ describe("Shaman Talents", function()
     describe("Tidal Mastery", function()
 
         it("should increase Lightning Bolt crit by 5% at 5/5", function()
-            local baseResult = Pipeline.Calculate(403, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(403, makeShamanState())
 
             local state = makeShamanState()
             state.talents["3:12"] = 5
-            local result = Pipeline.Calculate(403, state)
+            local result = SpellEvaluator.Evaluate(403, state)
 
             assert.is_near(baseResult.critChance + 0.05, result.critChance, 0.001)
         end)
 
         it("should increase Healing Wave crit by 5% at 5/5", function()
-            local baseResult = Pipeline.Calculate(331, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(331, makeShamanState())
 
             local state = makeShamanState()
             state.talents["3:12"] = 5
-            local result = Pipeline.Calculate(331, state)
+            local result = SpellEvaluator.Evaluate(331, state)
 
             assert.is_near(baseResult.critChance + 0.05, result.critChance, 0.001)
         end)
 
         it("should increase Chain Heal crit by 5% at 5/5", function()
-            local baseResult = Pipeline.Calculate(1064, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(1064, makeShamanState())
 
             local state = makeShamanState()
             state.talents["3:12"] = 5
-            local result = Pipeline.Calculate(1064, state)
+            local result = SpellEvaluator.Evaluate(1064, state)
 
             assert.is_near(baseResult.critChance + 0.05, result.critChance, 0.001)
         end)
 
         it("should not affect Earth Shock crit", function()
-            local baseResult = Pipeline.Calculate(8042, makeShamanState())
+            local baseResult = SpellEvaluator.Evaluate(8042, makeShamanState())
 
             local state = makeShamanState()
             state.talents["3:12"] = 5
-            local result = Pipeline.Calculate(8042, state)
+            local result = SpellEvaluator.Evaluate(8042, state)
 
             assert.is_near(baseResult.critChance, result.critChance, 0.001)
         end)
@@ -413,7 +413,7 @@ describe("Shaman Talents", function()
         it("should add 30% of intellect as spell power to Healing Wave at 3/3", function()
             local state = makeShamanState()
             state.talents["3:17"] = 3
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- INT = 350, bonus SP = 350 * 0.30 = 105
             -- Effective SP = 800 + 105 = 905
             -- SP bonus = 905 * 0.857 = 775.585
@@ -425,10 +425,10 @@ describe("Shaman Talents", function()
         it("should add 10% of intellect as spell power to heals at 1/3", function()
             local state = makeShamanState()
             state.talents["3:17"] = 1
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- INT = 350, bonus SP = 350 * 0.10 = 35
             -- SP bonus increase = 35 * 0.857 = 29.995
-            local rBase = Pipeline.Calculate(331, makeShamanState())
+            local rBase = SpellEvaluator.Evaluate(331, makeShamanState())
             assert.is_near(rBase.minDmg + 29.995, r.minDmg, 0.5)
             assert.is_near(rBase.maxDmg + 29.995, r.maxDmg, 0.5)
         end)
@@ -436,7 +436,7 @@ describe("Shaman Talents", function()
         it("should not affect Lightning Bolt (not a heal)", function()
             local state = makeShamanState()
             state.talents["3:17"] = 3
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             -- LB should be unaffected
             assert.is_near(1206.2, r.minDmg, 0.1)
             assert.is_near(1287.2, r.maxDmg, 0.1)
@@ -446,7 +446,7 @@ describe("Shaman Talents", function()
             local state = makeShamanState()
             state.talents["3:17"] = 3
             state.stats.intellect = 500
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- INT = 500, bonus SP = 500 * 0.30 = 150
             -- SP bonus = (800 + 150) * 0.857 = 950 * 0.857 = 813.95
             -- min = 2134 + 813.95 = 2947.95
@@ -499,7 +499,7 @@ describe("Shaman Talents", function()
             local state = makeShamanState()
             state.talents["1:2"] = 5   -- Call of Thunder +5% crit
             state.talents["3:12"] = 5  -- Tidal Mastery +5% crit
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             -- critChance = 0.10 + 0.05 + 0.05 = 0.20
             assert.is_near(0.20, r.critChance, 0.001)
         end)
@@ -508,7 +508,7 @@ describe("Shaman Talents", function()
             local state = makeShamanState()
             state.talents["1:3"] = 5   -- Concussion +5% dmg (additive)
             state.talents["2:19"] = 3  -- Mental Quickness: +600 SP
-            local r = Pipeline.Calculate(403, state)
+            local r = SpellEvaluator.Evaluate(403, state)
             -- SP = 800 + 600 = 1400
             -- SP bonus = 1400 * 0.794 = 1111.6
             -- Raw: min = 571 + 1111.6 = 1682.6, max = 652 + 1111.6 = 1763.6
@@ -522,7 +522,7 @@ describe("Shaman Talents", function()
             local state = makeShamanState()
             state.talents["3:10"] = 5  -- Purification +10% healing (additive)
             state.talents["3:17"] = 3  -- Nature's Blessing: +105 SP
-            local r = Pipeline.Calculate(331, state)
+            local r = SpellEvaluator.Evaluate(331, state)
             -- SP = 800 + 105 = 905
             -- SP bonus = 905 * 0.857 = 775.585
             -- Raw: min = 2134 + 775.585 = 2909.585, max = 2436 + 775.585 = 3211.585
@@ -538,8 +538,8 @@ describe("Shaman Talents", function()
             state.talents["1:11"] = 5  -- Lightning Mastery: -0.5s LB/CL
             state.talents["3:4"] = 5   -- Improved HW: -0.5s HW
 
-            local rLB = Pipeline.Calculate(403, state)
-            local rHW = Pipeline.Calculate(331, state)
+            local rLB = SpellEvaluator.Evaluate(403, state)
+            local rHW = SpellEvaluator.Evaluate(331, state)
 
             -- LB should only get Lightning Mastery reduction
             assert.is_near(2.0, rLB.castTime, 0.01)

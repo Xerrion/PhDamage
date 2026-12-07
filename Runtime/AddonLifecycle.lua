@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- Init.lua
+-- AddonLifecycle.lua
 -- Ace3 addon object creation and namespace wiring
 --
 -- Supported versions: TBC Anniversary
@@ -14,7 +14,7 @@ local PhDamage = LibStub("AceAddon-3.0"):NewAddon(ADDON_NAME, "AceConsole-3.0", 
 ns.Addon = PhDamage
 
 -- Sub-tables on the namespace for each layer to populate
-ns.Engine = {}         -- populated by Engine/*.lua
+ns.Calculation = {}         -- populated by Calculation/*.lua
 
 -------------------------------------------------------------------------------
 -- Saved Variables Defaults
@@ -50,13 +50,13 @@ function PhDamage:OnInitialize()
     self:RegisterChatCommand("phdamage", "OnSlashCommand")
 
     -- Register the AceConfig options panel
-    if ns.Options and ns.Options.Register then
-        ns.Options:Register()
+    if ns.AddonOptions and ns.AddonOptions.Register then
+        ns.AddonOptions:Register()
     end
 
     -- Apply tooltip position settings
-    if ns.Tooltip and ns.Tooltip.ApplySettings then
-        ns.Tooltip.ApplySettings()
+    if ns.SpellTooltip and ns.SpellTooltip.ApplySettings then
+        ns.SpellTooltip.ApplySettings()
     end
 
     self:Print("PhDamage loaded. Type /phd for diagnostics.")
@@ -67,8 +67,8 @@ end
 -------------------------------------------------------------------------------
 function PhDamage:OnEnable()
     -- Events module handles all event registration
-    if ns.Events and ns.Events.RegisterAll then
-        ns.Events.RegisterAll()
+    if ns.PlayerStateEvents and ns.PlayerStateEvents.RegisterAll then
+        ns.PlayerStateEvents.RegisterAll()
     end
 end
 
@@ -77,12 +77,12 @@ end
 -------------------------------------------------------------------------------
 function PhDamage:OnDisable()
     -- Events module handles cleanup
-    if ns.Events and ns.Events.UnregisterAll then
-        ns.Events.UnregisterAll()
+    if ns.PlayerStateEvents and ns.PlayerStateEvents.UnregisterAll then
+        ns.PlayerStateEvents.UnregisterAll()
     end
     -- Invalidate cached state so stale data isn't served on re-enable
-    if ns.StateCollector and ns.StateCollector.Invalidate then
-        ns.StateCollector.Invalidate()
+    if ns.PlayerStateReader and ns.PlayerStateReader.Invalidate then
+        ns.PlayerStateReader.Invalidate()
     end
 end
 
@@ -90,8 +90,10 @@ end
 -- Slash Command Router
 -------------------------------------------------------------------------------
 
+---Route a /phd or /phdamage command to settings, diagnostics, or help.
+---@param input string Raw command text after the slash command; may be empty.
 function PhDamage:OnSlashCommand(input)
-    if not ns.Diagnostics then
+    if not ns.CalculationDiagnostics then
         self:Print("Diagnostics module not loaded.")
         return
     end
@@ -100,20 +102,20 @@ function PhDamage:OnSlashCommand(input)
     local cmd = args[1] and strlower(args[1]) or ""
 
     if cmd == "state" then
-        ns.Diagnostics.PrintState()
+        ns.CalculationDiagnostics.PrintState()
     elseif cmd == "spell" then
         local spellInput = table.concat(args, " ", 2)
         local linkName = spellInput:match("|Hspell:%d+.-|h%[(.-)%]|h")
-        ns.Diagnostics.PrintSpell(linkName or spellInput)
+        ns.CalculationDiagnostics.PrintSpell(linkName or spellInput)
     elseif cmd == "config" then
-        if ns.Options and ns.Options.Open then
-            ns.Options:Open()
+        if ns.AddonOptions and ns.AddonOptions.Open then
+            ns.AddonOptions:Open()
         else
             self:Print("Options module not loaded.")
         end
     elseif cmd == "debug" then
         local slot = tonumber(args[2])
-        ns.Diagnostics.PrintDebug(slot)
+        ns.CalculationDiagnostics.PrintDebug(slot)
     elseif cmd == "help" then
         self:Print("Usage:")
         self:Print("  /phd - Show all spell computations")
@@ -123,6 +125,6 @@ function PhDamage:OnSlashCommand(input)
         self:Print("  /phd debug [slot] - Diagnose action slot(s) (default: bar 1-12)")
         self:Print("  /phd help - Show this help")
     else
-        ns.Diagnostics.PrintAll()
+        ns.CalculationDiagnostics.PrintAll()
     end
 end
