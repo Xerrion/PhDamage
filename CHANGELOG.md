@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.2 (2026-12-07)
+
+<!-- Release notes generated using configuration in .github/release.yml at master -->
+
+## What's Changed
+### ⚙️ Other Changes
+* ci: move PR labeler off pull_request_target by @Xerrion in https://github.com/Xerrion/PhDamage/pull/64
+
+
+**Full Changelog**: https://github.com/Xerrion/PhDamage/compare/1.5.1...1.5.2
+
 ## 1.5.1 (2026-11-18)
 
 <!-- Release notes generated using configuration in .github/release.yml at master -->
