@@ -14,9 +14,6 @@ local PhDamage = LibStub("AceAddon-3.0"):NewAddon(ADDON_NAME, "AceConsole-3.0", 
 ns.Addon = PhDamage
 
 -- Sub-tables on the namespace for each layer to populate
-ns.SpellData = {}      -- populated by Data/SpellData_Warlock.lua
-ns.TalentMap = {}      -- populated by Data/TalentMap_Warlock.lua
-ns.AuraMap = {}        -- populated by Data/AuraMap_Warlock.lua
 ns.Engine = {}         -- populated by Engine/*.lua
 
 -------------------------------------------------------------------------------

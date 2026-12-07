@@ -14,9 +14,6 @@ Enum = Enum or {}
 -- Namespace setup (mirrors Core/Init.lua without Ace3 dependencies)
 -------------------------------------------------------------------------------
 local ns = {}
-ns.SpellData = {}
-ns.TalentMap = {}
-ns.AuraMap = {}
 ns.Engine = {}
 
 -------------------------------------------------------------------------------
@@ -34,33 +31,18 @@ end
 -- Load modules in TOC order
 -------------------------------------------------------------------------------
 LoadFile("Core/Constants.lua")
-LoadFile("Data/SpellData_Warlock.lua")
-LoadFile("Data/TalentMap_Warlock.lua")
-LoadFile("Data/AuraMap_Warlock.lua")
-LoadFile("Data/SpellData_Hunter.lua")
-LoadFile("Data/TalentMap_Hunter.lua")
-LoadFile("Data/AuraMap_Hunter.lua")
-LoadFile("Data/SpellData_Mage.lua")
-LoadFile("Data/TalentMap_Mage.lua")
-LoadFile("Data/AuraMap_Mage.lua")
-LoadFile("Data/SpellData_Priest.lua")
-LoadFile("Data/TalentMap_Priest.lua")
-LoadFile("Data/AuraMap_Priest.lua")
-LoadFile("Data/SpellData_Warrior.lua")
-LoadFile("Data/TalentMap_Warrior.lua")
-LoadFile("Data/AuraMap_Warrior.lua")
-LoadFile("Data/SpellData_Rogue.lua")
-LoadFile("Data/TalentMap_Rogue.lua")
-LoadFile("Data/AuraMap_Rogue.lua")
-LoadFile("Data/SpellData_Druid.lua")
-LoadFile("Data/TalentMap_Druid.lua")
-LoadFile("Data/AuraMap_Druid.lua")
-LoadFile("Data/SpellData_Shaman.lua")
-LoadFile("Data/TalentMap_Shaman.lua")
-LoadFile("Data/AuraMap_Shaman.lua")
-LoadFile("Data/SpellData_Paladin.lua")
-LoadFile("Data/TalentMap_Paladin.lua")
-LoadFile("Data/AuraMap_Paladin.lua")
+-- Use the same profile manifest as the addon instead of a duplicate class list.
+local toc = assert(io.open("PhDamage.toc", "r"))
+local tocContents = toc:read("*a")
+toc:close()
+local manifestPath = assert(tocContents:match("(Data[^\r\n]+%.xml)")):gsub("\\", "/")
+local manifestDirectory = assert(manifestPath:match("^(.*/)"))
+local manifest = assert(io.open(manifestPath, "r"))
+local xml = manifest:read("*a")
+manifest:close()
+for filename in xml:gmatch('<Script file="([^"]+)"/>') do
+    LoadFile(manifestDirectory .. filename)
+end
 LoadFile("Core/SpellResolver.lua")
 LoadFile("Engine/SpellCalc.lua")
 LoadFile("Engine/ModifierCalc.lua")

@@ -18,12 +18,12 @@ Core\Constants.lua
 Core\Init.lua
 Core\Options.lua
 Core\Events.lua
+
+# Active client profile
+Data\TBC\embeds.xml
+
+# Core (post-data)
 Core\StateCollector.lua
-
-# Data
-Data\embeds.xml
-
-# Core (post-data: depends on ns.SpellData being populated)
 Core\SpellResolver.lua
 
 # Engine

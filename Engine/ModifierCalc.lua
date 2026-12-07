@@ -2,8 +2,6 @@
 -- ModifierCalc.lua
 -- Talent and aura modifier application
 -- Pure Lua — no WoW API calls
---
--- Supported versions: TBC Anniversary
 -------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -271,18 +269,19 @@ local function ApplyAuraEntry(entry, spellData, rankData, playerState, mods, app
 end
 
 -------------------------------------------------------------------------------
--- ApplyModifiers(baseResult, spellData, playerState, talentMap, auraMap)
+-- ApplyModifiers(baseResult, spellData, playerState, talentMap, auraMap, profile)
 -- Collects modifiers from talents and auras, then applies them to baseResult.
 -- Returns: modifiedResult (new table), modifiers accumulator
 -------------------------------------------------------------------------------
-function ModifierCalc.ApplyModifiers(baseResult, spellData, playerState, talentMap, auraMap)
+function ModifierCalc.ApplyModifiers(baseResult, spellData, playerState, talentMap, auraMap, profile)
     local mods = CreateModAccumulator()
     local rankData = baseResult.rankData
 
     ---------------------------------------------------------------------------
     -- 1. Talent modifiers (iterate active talents, look up in talentMap)
     ---------------------------------------------------------------------------
-    local classPrefix = (playerState.class or "WARLOCK") .. ":"
+    local class = playerState.class or (profile or ns.GameProfile).defaultTalentClass
+    local classPrefix = (class or "") .. ":"
     for key, talentRank in pairs(playerState.talents) do
         if talentRank > 0 then
             local entry = talentMap[classPrefix .. key]

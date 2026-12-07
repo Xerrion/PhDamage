@@ -87,8 +87,13 @@ World of Warcraft environment.
 |:-------------|:-----------------|:-----------------------------------------------------------------------------|
 | Shell        | `Core/`          | Owns lifecycle, slash commands, and options; the only layer calling WoW APIs |
 | Engine       | `Engine/`        | Pure Lua computation pipeline (coefficients, talents, crit); zero WoW deps  |
-| Data         | `Data/`          | Declarative tables for spell data, talent maps, and aura modifiers           |
+| Data         | `Data/`          | Client profiles for combat rules, spell ranks, talents and auras           |
 | Presentation | `Presentation/`  | Display logic including action bar overlays and tooltip formatting           |
+
+The TOC selects `Data/TBC/embeds.xml`, which loads the TBC profile and its class data.
+The engine accepts the profile explicitly when testing or comparing implementations. The default profile and existing
+result fields remain unchanged for TBC. A future client can use a separate data profile and API adapter rather than
+reusing TBC spell data or adding version checks throughout the calculator.
 
 ## 🧪 Development
 
