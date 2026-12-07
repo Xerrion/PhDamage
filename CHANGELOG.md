@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.3 (2026-12-07)
+
+<!-- Release notes generated using configuration in .github/release.yml at master -->
+
+## What's Changed
+### 🚜 Refactor
+* refactor: isolate TBC data and combat rules in a client profile by @Xerrion in https://github.com/Xerrion/PhDamage/pull/66
+* refactor: name PhDamage modules by responsibility and document their APIs by @Xerrion in https://github.com/Xerrion/PhDamage/pull/67
+
+
+**Full Changelog**: https://github.com/Xerrion/PhDamage/compare/1.5.2...1.5.3
+
 ## 1.5.2 (2026-12-07)
 
 <!-- Release notes generated using configuration in .github/release.yml at master -->
