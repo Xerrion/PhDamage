@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.4 (2026-12-27)
+
+<!-- Release notes generated using configuration in .github/release.yml at master -->
+
+## What's Changed
+### 🐛 Bug Fixes
+* fix(toc): update WoW Interface versions by @github-actions[bot] in https://github.com/Xerrion/PhDamage/pull/69
+
+
+**Full Changelog**: https://github.com/Xerrion/PhDamage/compare/1.5.3...1.5.4
+
 ## 1.5.3 (2026-12-07)
 
 <!-- Release notes generated using configuration in .github/release.yml at master -->
